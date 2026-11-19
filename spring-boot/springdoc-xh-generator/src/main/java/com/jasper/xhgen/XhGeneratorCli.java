@@ -1,6 +1,7 @@
 package com.jasper.xhgen;
 
 import com.jasper.xhgen.ApiModel.ParsedSpec;
+
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -26,7 +27,7 @@ import java.util.List;
  */
 public final class XhGeneratorCli {
 
-    private static final String DEFAULT_URL = "http://localhost:18091/v3/api-docs";
+    private static final String DEFAULT_URL = "http://localhost:18080/v3/api-docs";
     private static final String DEFAULT_OUT = "xh-requests";
 
     public static void main(String[] args) {
@@ -47,7 +48,8 @@ public final class XhGeneratorCli {
             Path outDir = Path.of(config.out()).toAbsolutePath().normalize();
             int count = new ScriptRenderer(config.dryRun()).render(spec, outDir);
 
-            System.out.printf("已解析 %d 个分组 / %d 个接口，%s %d 个文件，输出目录: %s%n",
+            System.out.printf(
+                    "已解析 %d 个分组 / %d 个接口，%s %d 个文件，输出目录: %s%n",
                     spec.groups().size(),
                     spec.groups().values().stream().mapToInt(List::size).sum(),
                     config.dryRun() ? "计划生成" : "生成",
@@ -73,18 +75,22 @@ public final class XhGeneratorCli {
             return Files.readString(path, StandardCharsets.UTF_8);
         }
 
-        HttpClient client = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(5))
-                .followRedirects(HttpClient.Redirect.NORMAL)
-                .build();
-        HttpRequest request = HttpRequest.newBuilder(URI.create(config.url()))
-                .timeout(Duration.ofSeconds(15))
-                .header("Accept", "application/json")
-                .GET()
-                .build();
-        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        HttpClient client =
+                HttpClient.newBuilder()
+                        .connectTimeout(Duration.ofSeconds(5))
+                        .followRedirects(HttpClient.Redirect.NORMAL)
+                        .build();
+        HttpRequest request =
+                HttpRequest.newBuilder(URI.create(config.url()))
+                        .timeout(Duration.ofSeconds(15))
+                        .header("Accept", "application/json")
+                        .GET()
+                        .build();
+        HttpResponse<String> response =
+                client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
         if (response.statusCode() / 100 != 2) {
-            throw new IOException("拉取 OpenAPI 文档失败: HTTP " + response.statusCode() + " " + config.url());
+            throw new IOException(
+                    "拉取 OpenAPI 文档失败: HTTP " + response.statusCode() + " " + config.url());
         }
         return response.body();
     }
@@ -104,13 +110,7 @@ public final class XhGeneratorCli {
 
     /** 极简 CLI 参数解析，不引入 picocli。 */
     private record Config(
-            String url,
-            String file,
-            String out,
-            String baseUrl,
-            boolean dryRun,
-            boolean help
-    ) {
+            String url, String file, String out, String baseUrl, boolean dryRun, boolean help) {
 
         static Config parse(String[] args) {
             String url = DEFAULT_URL;
@@ -143,20 +143,23 @@ public final class XhGeneratorCli {
         }
 
         static void usage() {
-            System.out.printf("""
+            System.out.printf(
+                    """
                     用法: springdoc-xh-generator [选项]
-                    
+
                       -u, --url <url>       springdoc OpenAPI JSON 地址（默认 %s）
                       -f, --file <path>     本地 OpenAPI JSON 文件（与 --url 二选一）
                       -o, --out <dir>       输出目录（默认 ./%s）
                       -b, --base-url <url>  覆盖脚本里的 BASE_URL（默认取 spec.servers[0]）
                           --dry-run         只打印将要生成的文件
                       -h, --help            显示帮助
-                    
+
                     示例:
                       ./gradlew :spring-boot:springdoc-xh-generator:run --args="--file ./api-docs.json -o ./xh-requests"
                       java -jar build/libs/springdoc-xh-generator.jar --url http://localhost:18090/v3/api-docs
-                    %n""", DEFAULT_URL, DEFAULT_OUT);
+                    %n\
+                    """,
+                    DEFAULT_URL, DEFAULT_OUT);
         }
     }
 }
