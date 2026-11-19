@@ -24,3 +24,4 @@ container/mysql-replication/master/data
 container/mysql-replication/slave/data
 *.log
 /container/monitor/prometheus/prometheus_data/
+/logs
