@@ -3,8 +3,6 @@ plugins {
     `java-library`
 }
 
-
-
 repositories {
     // Use Maven Central for resolving dependencies.
     mavenCentral()
@@ -40,4 +38,11 @@ java {
 tasks.named<Test>("test") {
     // Use JUnit Platform for unit tests.
     useJUnitPlatform()
+}
+
+// Spring 以前有额外的参数名发现机制，现在新版本更加依赖编译时保留参数名称了
+allprojects {
+    tasks.withType<JavaCompile>().configureEach {
+        options.compilerArgs.add("-parameters")
+    }
 }

@@ -63,7 +63,6 @@ include("library:jacksonDemo")
 include("designPattern")
 include("dataAccess:mybatis")
 include("spring-lab")
-include("spring-boot")
 include("spring-lab:spring-aop")
 include("spring-lab:core")
 

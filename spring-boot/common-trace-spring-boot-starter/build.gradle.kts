@@ -11,7 +11,7 @@ repositories {
 }
 
 dependencies {
-    implementation(libs.slf4j.api) //MDC
+    implementation(libs.slf4j.api) // MDC
     compileOnly(libs.jakarta.servlet)
     implementation(platform(libs.spring.framework.bom))
     implementation(libs.spring.context)
@@ -27,7 +27,6 @@ dependencies {
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(libs.jakarta.servlet)
     testRuntimeOnly(libs.junit.platform.launcher)
-
 }
 
 tasks.test {

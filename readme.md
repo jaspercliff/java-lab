@@ -1,5 +1,9 @@
 # readme 
 
+```zsh 
+mv ~/.cache/nvim/jdtls/java-lab ~/.cache/nvim/jdtls/java-lab.bak.$(date +%Y%m%d)
+```
+
 ## base 
 
 - 整个工程通用类
