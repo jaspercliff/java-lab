@@ -36,9 +36,9 @@ class QuartzDemoApplicationTests {
 
     @Test
     void contextLoadsWithQuartzScheduler() throws SchedulerException {
-        Assertions.assertThat(scheduler).isNotNull();
-        Assertions.assertThat(scheduler.getSchedulerName()).isEqualTo("quartz-demo-scheduler");
-        Assertions.assertThat(scheduler.getMetaData().getJobStoreClass().getName())
+        assertThat(scheduler).isNotNull();
+        assertThat(scheduler.getSchedulerName()).isEqualTo("quartz-demo-scheduler");
+        assertThat(scheduler.getMetaData().getJobStoreClass().getName())
                 .contains("RAMJobStore");
     }
 

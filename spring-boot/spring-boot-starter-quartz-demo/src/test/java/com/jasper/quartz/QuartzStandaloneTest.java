@@ -62,10 +62,10 @@ class QuartzStandaloneTest {
             scheduler.scheduleJob(job, trigger);
             scheduler.start();
 
-            Assertions.assertThat(LatchJob.await(5, TimeUnit.SECONDS))
+            assertThat(LatchJob.await(5, TimeUnit.SECONDS))
                     .as("Job 应在 5 秒内执行并 countDown")
                     .isTrue();
-            Assertions.assertThat(scheduler.getMetaData().getNumberOfJobsExecuted()).isGreaterThanOrEqualTo(1);
+            assertThat(scheduler.getMetaData().getNumberOfJobsExecuted()).isGreaterThanOrEqualTo(1);
         } finally {
             // true = 等待正在执行的 Job 结束再关闭
             scheduler.shutdown(true);

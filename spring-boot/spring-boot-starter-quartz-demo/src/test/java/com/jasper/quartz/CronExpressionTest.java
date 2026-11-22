@@ -27,7 +27,7 @@ class CronExpressionTest {
         // 2026-11-13 是周五，09:00 CST = 01:00Z；下一次应该是周一 2026-11-16 09:00 CST
         Date next = cron.getNextValidTimeAfter(Date.from(Instant.parse("2026-11-13T01:00:00Z")));
 
-        Assertions.assertThat(next.toInstant()).isEqualTo(Instant.parse("2026-11-16T01:00:00Z"));
+        assertThat(next.toInstant()).isEqualTo(Instant.parse("2026-11-16T01:00:00Z"));
     }
 
     @Test
@@ -38,13 +38,13 @@ class CronExpressionTest {
         Date first = cron.getNextValidTimeAfter(Date.from(Instant.parse("2026-11-11T00:00:00Z")));
         Date second = cron.getNextValidTimeAfter(first);
 
-        Assertions.assertThat(first.toInstant()).isEqualTo(Instant.parse("2026-11-11T00:15:00Z"));
-        Assertions.assertThat(second.toInstant()).isEqualTo(Instant.parse("2026-11-11T00:30:00Z"));
+        assertThat(first.toInstant()).isEqualTo(Instant.parse("2026-11-11T00:15:00Z"));
+        assertThat(second.toInstant()).isEqualTo(Instant.parse("2026-11-11T00:30:00Z"));
     }
 
     @Test
     void invalidExpressionShouldThrowParseException() {
-        Assertions.assertThatThrownBy(() -> new CronExpression("0 0 25 * * ?"))
+        assertThatThrownBy(() -> new CronExpression("0 0 25 * * ?"))
                 .isInstanceOf(ParseException.class);
     }
 }

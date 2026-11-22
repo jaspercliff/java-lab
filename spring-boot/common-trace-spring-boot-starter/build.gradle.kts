@@ -1,5 +1,6 @@
 plugins {
-    id("java")
+    // 与其他 common starter 统一：Java 21 toolchain + api/implementation 依赖边界
+    id("java-library-convention")
 }
 
 group = "com.jasper"
