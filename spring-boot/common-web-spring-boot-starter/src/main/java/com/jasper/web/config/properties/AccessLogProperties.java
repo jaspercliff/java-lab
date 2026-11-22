@@ -29,6 +29,10 @@ public record AccessLogProperties(
 
         // 请求体/响应体最大记录长度（字符），超出截断，默认 2048。
         @DefaultValue("2048")
-        int maxBodyLength
+        int maxBodyLength,
+
+        // 是否在请求进入时先打一条精简入站日志（method/target/traceId），默认开启；关闭后每个请求只保留结束时的完整日志。
+        @DefaultValue("true")
+        boolean logOnEntry
 ) {
 }

@@ -17,9 +17,11 @@ import java.util.EnumSet;
 /**
  * 访问日志过滤器自动配置。
  *
- * <p>记录 method、target（path variable 与 query 均脱敏）、请求体、状态码、响应体、
- * 耗时与 traceId；请求/响应体记录可通过 {@code jasper.web.access-log.include-request-body}
- * 与 {@code include-response-body} 关闭，长度由 {@code max-body-length} 限制。
+ * <p>请求进入时先打一条精简入站日志，结束时再打完整日志（method、target 脱敏、请求体、
+ * 状态码、响应体、耗时、traceId），两条靠 traceId 关联。
+ * 入站日志可通过 {@code jasper.web.access-log.log-on-entry} 关闭；
+ * 请求/响应体记录可通过 {@code include-request-body} 与 {@code include-response-body} 关闭，
+ * 长度由 {@code max-body-length} 限制。
  */
 @AutoConfiguration
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)

@@ -24,14 +24,14 @@ import org.springframework.web.util.ContentCachingResponseWrapper;
 import java.io.IOException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
-import java.util.Iterator;
 import java.util.Locale;
 import java.util.Map;
 import java.util.StringJoiner;
 
 /**
- * 访问日志过滤器：在一条日志中记录 method、target（含脱敏后的 path variable 与 query）、
- * 请求体、状态码、响应体、耗时与 traceId；慢请求或 5xx 提升为 WARN。
+ * 访问日志过滤器：请求一进入就打印入站日志（method、target、traceId），
+ * 请求结束时再打印完整日志（脱敏后的 path variable 与 query、请求体、状态码、响应体、耗时、traceId）；
+ * 两条日志通过 traceId 关联，慢请求或 5xx 的结束日志提升为 WARN。
  *
  * <p>请求/响应体通过 {@link ContentCachingRequestWrapper} / {@link ContentCachingResponseWrapper}
  * 缓存，避免消费掉下游流；响应体在 finally 中 {@code copyBodyToResponse()} 写回，
@@ -41,12 +41,36 @@ import java.util.StringJoiner;
  * 因此在 {@code doFilter} 之后读取 {@link HandlerMapping#BEST_MATCHING_PATTERN_ATTRIBUTE}
  * （如 {@code /user/{phone}}）与 {@link HandlerMapping#URI_TEMPLATE_VARIABLES_ATTRIBUTE}
  * （变量名→值），按变量名用 {@link SensitiveFieldMatcher} 脱敏后渲染回模板。
+ * 入站阶段拿不到这些属性，改由 {@link SensitiveTextMasker} 对裸手机号/身份证做兜底脱敏。
  *
  * <p>脱敏规则与日志 Converter、校验异常共用同一份 {@link SensitiveFieldMatcher} 配置。
  */
 @Slf4j
 @RequiredArgsConstructor
 public class AccessLogFilter extends OncePerRequestFilter {
+
+    private static final String EMPTY = "";
+    private static final String ACCESS_TRACKER_NAME = "access";
+    /** 入站日志：请求一进入即打印，卡住/超长请求也能立刻看到，与结束日志靠 traceId 关联。 */
+    private static final String ACCESS_START_LOG_PATTERN = "access start method={} target={} traceId={}";
+    /** 结束日志：完整记录脱敏后的 target、请求体、状态、响应体与耗时。 */
+    private static final String ACCESS_LOG_PATTERN =
+            "access method={} target={} requestBody={} status={} responseBody={} cost={}ms traceId={}";
+
+    private static final String PATH_VARIABLE_START = "{";
+    private static final String PATH_VARIABLE_END = "}";
+    private static final String QUERY_STRING_PREFIX = "?";
+    private static final String QUERY_PARAM_SEPARATOR = "&";
+    private static final String QUERY_VALUE_SEPARATOR = "=";
+    private static final String QUERY_VALUE_MULTI_SEPARATOR = ",";
+    private static final String MULTIPART_CONTENT_TYPE_PREFIX = "multipart/";
+    private static final String CHARSET_PARAM_PREFIX = "charset=";
+    private static final String DOUBLE_QUOTE = "\"";
+    private static final String CONTENT_TYPE_SEPARATOR = ";";
+    private static final String JSON_CONTENT_HINT = "json";
+    private static final String JSON_OBJECT_START = "{";
+    private static final String JSON_ARRAY_START = "[";
+    private static final int SERVER_ERROR_STATUS = 500;
 
     private final AccessLogProperties properties;
     private final SensitiveFieldMatcher sensitiveMatcher;
@@ -60,7 +84,7 @@ public class AccessLogFilter extends OncePerRequestFilter {
     protected void doFilterInternal(@NonNull HttpServletRequest request,
                                     @NonNull HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
-        TimeTracker tracker = TimeTracker.silent("access");
+        TimeTracker tracker = TimeTracker.silent(ACCESS_TRACKER_NAME);
 
         ContentCachingRequestWrapper cachedRequest = properties.includeRequestBody()
                 ? new ContentCachingRequestWrapper(request, properties.maxBodyLength())
@@ -72,12 +96,17 @@ public class AccessLogFilter extends OncePerRequestFilter {
         HttpServletRequest upstreamRequest = cachedRequest == null ? request : cachedRequest;
         HttpServletResponse upstreamResponse = cachedResponse == null ? response : cachedResponse;
 
+        // 请求一进来就打印，卡住或超长请求也能立刻看到 method、target 与 traceId
+        if (properties.logOnEntry()) {
+            logStart(request);
+        }
+
         try {
             filterChain.doFilter(upstreamRequest, upstreamResponse);
         } finally {
             try {
-                String requestBody = cachedRequest == null ? "" : readRequestBody(cachedRequest);
-                String responseBody = cachedResponse == null ? "" : readResponseBody(cachedResponse);
+                String requestBody = cachedRequest == null ? EMPTY : readRequestBody(cachedRequest);
+                String responseBody = cachedResponse == null ? EMPTY : readResponseBody(cachedResponse);
                 logAccess(request, response, requestBody, responseBody, tracker.elapsedMillis());
             } finally {
                 // 必须写回，否则业务响应体丢失
@@ -89,20 +118,34 @@ public class AccessLogFilter extends OncePerRequestFilter {
         }
     }
 
+    /** 入站日志：method、target、traceId 在进入过滤器时即可获得。 */
+    private void logStart(HttpServletRequest request) {
+        log.info(ACCESS_START_LOG_PATTERN,
+                request.getMethod(), startTarget(request), MDC.get(properties.mdcKey()));
+    }
+
+    /**
+     * 入站阶段的 target：此时 MVC 尚未写入 path variable 属性，按文本规则兜底脱敏。
+     * query 直接取 {@code getQueryString()}，避免读 {@code getParameterMap()} 提前触发 form body 解析。
+     */
+    private String startTarget(HttpServletRequest request) {
+        String uri = request.getRequestURI();
+        String query = request.getQueryString();
+        return textMasker().mask(query == null ? uri : uri + QUERY_STRING_PREFIX + query);
+    }
+
     private void logAccess(HttpServletRequest request, HttpServletResponse response,
                            String requestBody, String responseBody, long cost) {
         int status = response.getStatus();
         String traceId = MDC.get(properties.mdcKey());
-        String message = "access method={} target={} requestBody={} status={} responseBody={} "
-                + "cost={}ms traceId={}";
         Object[] args = {
                 request.getMethod(), target(request), requestBody, status,
                 responseBody, cost, traceId
         };
-        if (cost >= properties.slowThresholdMs() || status >= 500) {
-            log.warn(message, args);
+        if (cost >= properties.slowThresholdMs() || status >= SERVER_ERROR_STATUS) {
+            log.warn(ACCESS_LOG_PATTERN, args);
         } else {
-            log.info(message, args);
+            log.info(ACCESS_LOG_PATTERN, args);
         }
     }
 
@@ -118,7 +161,7 @@ public class AccessLogFilter extends OncePerRequestFilter {
                 String name = String.valueOf(entry.getKey());
                 Object value = entry.getValue();
                 String masked = String.valueOf(sensitiveMatcher.mask(name, value == null ? null : value.toString()));
-                rendered = rendered.replace("{" + name + "}", masked);
+                rendered = rendered.replace(PATH_VARIABLE_START + name + PATH_VARIABLE_END, masked);
             }
             uri = rendered;
         }
@@ -129,20 +172,20 @@ public class AccessLogFilter extends OncePerRequestFilter {
     public String querySuffix(HttpServletRequest request) {
         // multipart 请求读取 parameterMap 可能提前触发解析，这里只记录 URI
         String contentType = request.getContentType();
-        if (contentType != null && contentType.toLowerCase(Locale.ROOT).startsWith("multipart/")) {
-            return "";
+        if (contentType != null && contentType.toLowerCase(Locale.ROOT).startsWith(MULTIPART_CONTENT_TYPE_PREFIX)) {
+            return EMPTY;
         }
         Map<String, String[]> params = request.getParameterMap();
         if (params == null || params.isEmpty()) {
-            return "";
+            return EMPTY;
         }
         // 分隔符：前缀和后缀
-        StringJoiner joiner = new StringJoiner("&", "?", "");
+        StringJoiner joiner = new StringJoiner(QUERY_PARAM_SEPARATOR, QUERY_STRING_PREFIX, EMPTY);
         params.forEach((name, values) -> {
             String value = values == null || values.length == 0
-                    ? ""
-                    : String.join(",", values);
-            joiner.add(name + "=" + sensitiveMatcher.mask(name, value));
+                    ? EMPTY
+                    : String.join(QUERY_VALUE_MULTI_SEPARATOR, values);
+            joiner.add(name + QUERY_VALUE_SEPARATOR + sensitiveMatcher.mask(name, value));
         });
         return joiner.toString();
     }
@@ -157,7 +200,7 @@ public class AccessLogFilter extends OncePerRequestFilter {
 
     private String readBody(byte[] content, String encoding, String contentType) {
         if (content.length == 0) {
-            return "";
+            return EMPTY;
         }
         Charset charset = resolveCharset(encoding, contentType);
         int length = Math.min(content.length, properties.maxBodyLength());
@@ -179,7 +222,7 @@ public class AccessLogFilter extends OncePerRequestFilter {
             if (declared != null) {
                 return declared;
             }
-            if (contentType.toLowerCase(Locale.ROOT).contains("json")) {
+            if (contentType.toLowerCase(Locale.ROOT).contains(JSON_CONTENT_HINT)) {
                 return StandardCharsets.UTF_8;
             }
         }
@@ -189,10 +232,10 @@ public class AccessLogFilter extends OncePerRequestFilter {
 
     /** 从 Content-Type 中解析 charset 参数，形如 {@code application/json;charset=UTF-8}。 */
     private static Charset declaredCharset(String contentType) {
-        for (String part : contentType.split(";")) {
+        for (String part : contentType.split(CONTENT_TYPE_SEPARATOR)) {
             String trimmed = part.trim();
-            if (trimmed.toLowerCase(Locale.ROOT).startsWith("charset=")) {
-                return charset(trimmed.substring("charset=".length()).replace("\"", "").trim());
+            if (trimmed.toLowerCase(Locale.ROOT).startsWith(CHARSET_PARAM_PREFIX)) {
+                return charset(trimmed.substring(CHARSET_PARAM_PREFIX.length()).replace(DOUBLE_QUOTE, EMPTY).trim());
             }
         }
         return null;
@@ -200,8 +243,8 @@ public class AccessLogFilter extends OncePerRequestFilter {
 
     private String maskBody(String body, String contentType) {
         String trimmed = body.trim();
-        boolean json = (contentType != null && contentType.toLowerCase(Locale.ROOT).contains("json"))
-                || trimmed.startsWith("{") || trimmed.startsWith("[");
+        boolean json = (contentType != null && contentType.toLowerCase(Locale.ROOT).contains(JSON_CONTENT_HINT))
+                || trimmed.startsWith(JSON_OBJECT_START) || trimmed.startsWith(JSON_ARRAY_START);
         if (json) {
             try {
                 JsonNode root = objectMapper.readTree(body);
@@ -222,9 +265,8 @@ public class AccessLogFilter extends OncePerRequestFilter {
     /** 递归按字段名脱敏 JSON 节点；数组与普通对象均可覆盖。 */
     private void maskJsonNode(JsonNode node) {
         if (node instanceof ObjectNode objectNode) {
-            Iterator<Map.Entry<String, JsonNode>> fields = objectNode.fields();
-            while (fields.hasNext()) {
-                Map.Entry<String, JsonNode> entry = fields.next();
+            // Jackson 2.19+ 用 properties() 替代已弃用的 fields()
+            for (Map.Entry<String, JsonNode> entry : objectNode.properties()) {
                 JsonNode value = entry.getValue();
                 if (value.isObject() || value.isArray()) {
                     maskJsonNode(value);
