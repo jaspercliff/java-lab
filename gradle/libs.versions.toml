@@ -25,6 +25,7 @@ lettuce = "7.7.0.RELEASE"
 redisson-starter = "3.52.0"
 junit = "5.14.4"
 testcontainers = "2.0.5"
+jmh = "1.37"
 jakarta-annotation = "3.0.0"
 jakarta-servlet = "6.1.0"
 resilience4j = "2.4.0"
@@ -172,6 +173,8 @@ testcontainers-junit-jupiter = { module = "org.testcontainers:testcontainers-jun
 testcontainers-testcontainers = { module = "org.testcontainers:testcontainers" }
 mockito-core = { module = "org.mockito:mockito-core", version.ref = "mockito" }
 mockito-junit-jupiter = { module = "org.mockito:mockito-junit-jupiter", version.ref = "mockito" }
+jmh-core = { module = "org.openjdk.jmh:jmh-core", version.ref = "jmh" }
+jmh-generator-annprocess = { module = "org.openjdk.jmh:jmh-generator-annprocess", version.ref = "jmh" }
 
 [plugins]
 #spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
