@@ -1,28 +1,38 @@
 package ${package.ServiceImpl};
 
 import ${package.Entity}.${entity};
-import ${package.Mapper}.${table.mapperName};
-<#if generateService>
 import ${package.Service}.${table.serviceName};
-</#if>
-import ${superServiceImplClassPackage};
+import ${repositoryPackage}.${repositoryName};
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 /**
  * <p>
- * ${table.comment!} 服务实现类
+ * ${table.comment!} 业务实现（Service）
  * </p>
+ *
+ * <p>类级只读事务，写方法单独声明可回滚事务；所有持久化动作委托 ${repositoryName}。</p>
  *
  * @author ${author}
  * @since ${date}
  */
 @Service
-<#if kotlin>
-open class ${table.serviceImplName} : ${superServiceImplClass}<${table.mapperName}, ${entity}>()<#if generateService>, ${table.serviceName}</#if> {
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class ${table.serviceImplName} implements ${table.serviceName} {
 
-}
-<#else>
-public class ${table.serviceImplName} extends ${superServiceImplClass}<${table.mapperName}, ${entity}><#if generateService> implements ${table.serviceName}</#if> {
+    private final ${repositoryName} repository;
 
+    @Override
+    public ${entity} findById(Long id) {
+        return repository.getById(id);
+    }
+
+    @Override
+    public List<${entity}> listAll() {
+        return repository.list();
+    }
 }
-</#if>
