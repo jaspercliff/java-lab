@@ -1,6 +1,6 @@
 plugins {
     id("java-library-convention")
 }
-dependencies{
+dependencies {
     implementation(libs.ttl)
 }
