@@ -1,13 +1,11 @@
 package jasper.jdbc;
 
 import com.jasper.monitor.TimeTracker;
+import jasper.database.LabDatabase;
 
 import lombok.extern.slf4j.Slf4j;
 
-import org.flywaydb.core.Flyway;
-
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -19,8 +17,8 @@ import java.sql.Statement;
  * <p>PostgreSQL JDBC 驱动默认把 Batch 里的多条 INSERT 逐条发给服务端；连接串加上 {@code reWriteBatchedInserts=true}
  * 后驱动会把它重写成多 VALUES INSERT， 网络往返从 N 次降到 N / BATCH_SIZE 次。方式三是手工拼多 VALUES 的对照写法。
  *
- * <p>表 {@code public.sys_user} 由本模块自己的 Flyway 管理（迁移脚本在 {@code resources/db/migration}，历史表 {@code
- * flyway_schema_history_jdbc}）。 同库 {@code lab_user} schema 下已有同名表，本模块所有 SQL 都显式 {@code public.} 前缀。
+ * <p>表 {@code public.sys_user} 由公共数据库模块的 Flyway 管理（历史表 {@code flyway_schema_history_jdbc}）。
+ * 同库 {@code lab_user} schema 下已有同名表，本模块所有 SQL 都显式 {@code public.} 前缀。
  *
  * <p>运行：{@code ./gradlew :dataAccess:jdbc:runJdbcBatch}（可用 {@code -Djdbc.url=... -Djdbc.user=...
  * -Djdbc.password=...} 覆盖连接信息）。
@@ -41,20 +39,13 @@ public final class JdbcBatchExample {
     }
 
     public static void main(String[] args) {
-        String url =
-                System.getProperty(
-                        "jdbc.url",
-                        "jdbc:postgresql://127.0.0.1:5432/java_lab?reWriteBatchedInserts=true");
-        String user = System.getProperty("jdbc.user", "jasper");
-        String password = System.getProperty("jdbc.password", "passwd");
-
-        migrate(url, user, password);
+        LabDatabase.migrateJdbc();
 
         long oneByOneMillis;
         long jdbcBatchMillis;
         long multiValuesMillis;
 
-        try (Connection connection = DriverManager.getConnection(url, user, password)) {
+        try (Connection connection = LabDatabase.connect()) {
             connection.setAutoCommit(false);
             try {
                 oneByOneMillis =
@@ -91,19 +82,6 @@ public final class JdbcBatchExample {
                 oneByOneMillis,
                 jdbcBatchMillis,
                 multiValuesMillis);
-    }
-
-    /** 用模块自己的 Flyway 历史表管理 public.sys_user；V1 幂等，非空库先打基线再迁移。 */
-    private static void migrate(String url, String user, String password) {
-        Flyway.configure()
-                .dataSource(url, user, password)
-                .locations("classpath:db/migration")
-                .schemas("public")
-                .table("flyway_schema_history_jdbc")
-                .baselineOnMigrate(true)
-                .baselineVersion("0")
-                .load()
-                .migrate();
     }
 
     private static long runTracked(Connection connection, String name, SqlWrite write)

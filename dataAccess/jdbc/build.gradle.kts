@@ -3,11 +3,7 @@ plugins {
 }
 
 dependencies {
-    // Flyway：由示例代码直接调用 migrate() 管理 public.sys_user（非 Spring Boot，程序化接入）
-    implementation(libs.flyway)
-    implementation(libs.flyway.pg)
-    // 代码只依赖 java.sql + Flyway API，PG 驱动仅在运行时由 JDBC 4+ SPI 自动注册
-    runtimeOnly(libs.postgresql)
+    implementation(project(":dataAccess:database"))
 }
 
 tasks.register<JavaExec>("runJdbcBatch") {
