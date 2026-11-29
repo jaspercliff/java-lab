@@ -21,7 +21,8 @@ dependencies {
     annotationProcessor(libs.mapstruct.processor)
     annotationProcessor(libs.mapstruct.lombok.binding)
 
-    implementation(libs.jackson.databind)
+    // JacksonUtils 使用 Jackson 2 API（com.fasterxml.jackson.*），锁定 2.x 以保持编译与运行时一致
+    implementation(libs.jackson2.databind)
     testImplementation(libs.assertj)
 }
 
@@ -34,10 +35,9 @@ publishing {
         create<MavenPublication>("mavenJava") {
             from(components["java"])
 
-            // 定义你的坐标，供其他项目引用
-            groupId = "com.jasper" // 替换为你的组织ID
+            groupId = "com.jasper"
             artifactId = "common-core"
-            version = "1.0.0"       // 替换为你的版本号
+            version = "1.0.0"
         }
     }
 }
