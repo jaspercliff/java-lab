@@ -17,7 +17,6 @@ bin/
 
 container/mysql8.4/db_data
 container/mysql8.4/backup
-/container/redis8/single/data/
 
 container/nacos2.5.4/logs/
 container/mysql-replication/master/data
