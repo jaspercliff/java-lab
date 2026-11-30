@@ -9,7 +9,7 @@ services:
       - ./conf/redis.conf:/usr/local/etc/redis/redis.conf
       - ./data:/data
     ports:
-      - "6379:6379"
+      - "6380:6379"
     networks:
       - redis-net
 
