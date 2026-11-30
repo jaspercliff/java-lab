@@ -24,5 +24,5 @@ container/mysql-replication/slave/data
 *.log
 /container/monitor/prometheus/prometheus_data/
 /logs
-/kls_database.db
+**/kls_database.db
 /container/redis8/redis-single/data
