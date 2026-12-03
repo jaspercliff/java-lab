@@ -30,8 +30,10 @@ gradle 依赖管理
 
 ## dataAccess 
 
-- jdbc 
-- mybatis (PostgreSQL，原生 MyBatis 全知识点；Flyway 编程式 API + `afterMigrate.sql` 回调管理脚本)
+- database（公共 PostgreSQL 数据源 + Flyway 迁移入口，统一连接参数和安全配置）
+- jdbc（Statement / JDBC Batch 等原生 JDBC 示例，复用公共数据库模块）
+- hikari-demo（HikariCP 全知识点：H2 零依赖演示 + JUnit 断言 + PostgreSQL 入口，覆盖配置/复用/事务重置/超时/泄漏检测/JMX）
+- mybatis (PostgreSQL，原生 MyBatis 全知识点；复用公共 Flyway 入口 + `afterMigrate.sql` 回调管理脚本)
 - mybatis-plus-demo (PostgreSQL，MyBatis-Plus 全知识点：注解/CRUD/Wrapper/分页/插件/主键/枚举/TypeHandler/SQL 注入器等)
 - postgres-demo (JDBC + Flyway，V1/V2)
 - jpa-demo (Flyway 骨架，待补 JPA 知识点)
