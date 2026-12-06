@@ -36,13 +36,14 @@ gradle 依赖管理
 - mybatis (PostgreSQL，原生 MyBatis 全知识点；复用公共 Flyway 入口 + `afterMigrate.sql` 回调管理脚本)
 - mybatis-plus-demo (PostgreSQL，MyBatis-Plus 全知识点：注解/CRUD/Wrapper/分页/插件/主键/枚举/TypeHandler/SQL 注入器等)
 - postgres-demo (JDBC + Flyway，V1/V2)
-- jpa-demo (Flyway 骨架，待补 JPA 知识点)
+- jpa-demo (Spring Data JPA 全知识点：实体映射/Repository/JPQL+Criteria/事务传播/懒加载 N+1/二级缓存+查询缓存/Auditing；独立 `jpa_demo` schema，H2 测试 + PG 端到端，Flyway history `jpa_demo.flyway_schema_history_jpa`)
 - sharding
 
-> 脚本约定：所有 demo 的建表 / 种子脚本统一由 Flyway 版本化管理（`db/migration/V*.sql`），
-> 不再使用 `spring.sql.init` 或手写 JDBC 脚本解析。多个模块共用 `java_lab` 库时各自使用
-> 独立的 schema history 表（`spring.flyway.table` / `Flyway.configure().table(...)`），
-> 并配 `baseline-on-migrate: true` + `baseline-version: 0`；共享库禁止 `flyway.clean()`。
+> 数据库约定：所有关系型 demo 统一使用 `dataAccess/database` 管理的 PostgreSQL `java_lab` 库，
+> 连接参数与 Flyway 公共配置集中在 `lab-database.properties`；建表 / 种子脚本仍由各模块按
+> `db/migration/V*.sql` 版本化管理。多个模块共用 `java_lab` 库时各自使用独立的 schema history 表
+> （`spring.flyway.table` / `Flyway.configure().table(...)`），并统一启用
+> `baseline-on-migrate: true` + `baseline-version: 0`；共享库禁止 `flyway.clean()`。
 
 ## dataStructure 
 
@@ -53,6 +54,13 @@ gradle 依赖管理
 - jedis-spring-data-redis 
 - jedisDemo 使用的testContainer(运行一个 JUnit 测试类 → 自动启动 Redis Docker 容器 → 测试 → 自动停止/清理容器 )
 
+
+## microservice-lab
+
+- 微服务综合示例（当前工程版本：Boot 3.5.16 / Cloud 2025.0.0 / Alibaba 2025.0.0.0 / RocketMQ 5.5.1）
+- 一条下单链路串起 Nacos、Gateway、OpenFeign、Resilience4j、Seata AT、RocketMQ 事务/顺序/延迟/死信消息、
+  Redis 缓存与 Redisson 锁、Flyway + MyBatis-Plus、MapStruct、traceId、统一 ApiResult 等
+- 模块地图、启动顺序与知识点索引见 [`microservice-lab/README.md`](microservice-lab/README.md)
 
 ## spring-boot 
 
@@ -97,6 +105,14 @@ gradle 依赖管理
   自定义约束（字段级 + 类级跨字段）、ConstraintValidator 注入 Spring Bean、i18n 错误文案、
   fail-fast、全局异常处理（MethodArgumentNotValidException / ConstraintViolationException 等）
 
+### spring-boot-starter-security-demo
+
+- PostgreSQL 动态 RBAC：独立 `security_demo` schema、Flyway 建表/种子数据、用户-角色-权限多对多关系
+- 自定义 `UserDetailsService` 动态加载 `ROLE_*` 与操作权限，BCrypt 密码、表单登录、HTTP Basic、Session 与登出
+- `SecurityFilterChain` URL 授权 + `@EnableMethodSecurity` / `@PreAuthorize` 方法级授权，支持角色/权限分配与撤销
+- 保留默认 CSRF 防护，14 个真实 PostgreSQL MockMvc 测试覆盖认证、越权、动态授权和会话失效
+- 启动命令、账号、接口与生产注意事项见 [模块 README](spring-boot/spring-boot-starter-security-demo/README.md)
+
 ### springdoc-demo
 
 - springdoc-openapi 2.10.0 + Swagger UI（对应 Spring Boot 3.5.x；3.x 才对应 Boot 4），页面 `/swagger-ui.html`，描述 `/v3/api-docs` 与 `.yaml`
@@ -109,4 +125,41 @@ gradle 依赖管理
 - 读取 springdoc 的 `/v3/api-docs`，生成 xh 请求脚本（脚本保持简洁：打开即见 `xh` 命令）：
   一个 Controller/tag 一个目录，GET 查询合并到该目录的 `queries.sh`（交互选择或命令行传参），
   其余维护请求一接口一脚本、JSON body 用 `jaq -n` 整块生成。详见该模块 README。
+
+### spring-boot-starter-cache-demo
+
+- Spring Cache 全知识点：`@Cacheable`/`@CachePut`/`@CacheEvict`/`@Caching`/`@CacheConfig`、自定义 KeyGenerator/CacheErrorHandler
+- 三种 CacheManager（Simple/Caffeine/Redis）用 `@Primary` + `@Qualifier` 切换；profile：`local`（默认零依赖）/ `redis`
+- 缓存穿透（空值 + Guava BloomFilter）、击穿（`sync=true` + 逻辑过期）、雪崩（TTL 随机抖动 + Caffeine L1 / Redis L2 多级缓存）
+
+## spring-lab
+
+### web/servlet · web/mvc · web/webflux
+
+- `web/servlet`：原生 Servlet 三大器（Servlet/Filter/Listener），`@WebServlet` vs `ServletRegistrationBean`、order、DispatcherType、forward/redirect/异步/上传
+- `web/mvc`：参数绑定全场景 + `@InitBinder`/枚举(`IEnum`)绑定、`HandlerInterceptor`、自定义参数解析器/返回值处理器、`@RestControllerAdvice` 统一 `ApiResult`
+- `web/webflux`：注解式 + `RouterFunction` 函数式端点、`WebFilter` + Reactor Context trace 透传、背压/错误处理/`Retry.backoff`、SSE、WebClient
+
+### dataAccess（Spring 事务）
+
+- 事务三接口 + `TransactionTemplate` 编程式事务、声明式事务全部属性
+- 七种传播行为各有独立内外层方法并用测试断言落库结果；四级隔离 + 脏读/不可重复读/幻读 + 回滚规则反例
+- DAO 分层（controller → service → repository → JdbcClient），Flyway 独立 history 表 `flyway_schema_history_spring_tx`
+
+## infra-xxl-job
+
+- XXL-JOB 2.5.0 执行器：BEAN 任务四件套、GLUE 示例、分片广播（`XxlJobHelper.getShardIndex/getShardTotal`，2.5.0 已移除 `ShardingUtil`）、Open API 动态任务、阻塞策略/失败重试/路由策略
+- 无 admin 也能启动：`/api/xxljob/**` 提供零依赖本地模拟与配置查看
+
+## service-invocation
+
+### grpc
+
+- 原生 gRPC Java：proto 定义（enum/oneof/map/bytes/Timestamp）+ 四种 RPC（一元/服务端流/客户端流/双向流）+ 自定义 `@GrpcService` 与 Server 生命周期
+- 客户端/服务端拦截器做 traceId 经 Metadata 透传（复用 common-trace 的 `TraceIdProvider`）；REST 桥接层统一 `ApiResult`，curl 可验证
+- protobuf 插件需显式声明 protoc/protoc-gen-grpc-java 的 native classifier（详见模块 README「编译坑」）
+
+### dubbo
+
+- Dubbo 3.3.7：接口/实现分离（`api`/`provider`/`consumer`）、直连（默认）vs Nacos 注册中心 profile、四种负载均衡、超时/重试/failover/failfast、异步调用、`RpcContext` + MDC trace 透传（SPI Filter）
 
