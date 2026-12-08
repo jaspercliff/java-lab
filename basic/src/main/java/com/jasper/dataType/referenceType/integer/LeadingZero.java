@@ -1,4 +1,4 @@
-package jasper.basic.dataType.interger;
+package com.jasper.dataType.referenceType.integer;
 
 /**
  * @author jasper

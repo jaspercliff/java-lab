@@ -1,13 +1,16 @@
-package jasper.basic.dataType.string;
+package com.jasper.dataType.referenceType.str;
 
 /**
  * @author jasper
  * @since 2026-05-19 15:41:37
  */
 public class StringBufferDemo {
-    public static void main(String[] args) {}
+    public static void main(String[] args) {
+        String string = createString("hello", "world");
+        System.out.println("string = " + string);
+    }
 
-    public String createString(String s1, String s2) {
+    public static  String createString(String s1, String s2) {
         StringBuffer sb = new StringBuffer(); // StringBuffer 内部的方法全都有 synchronized
         sb.append(s1);
         sb.append(s2);

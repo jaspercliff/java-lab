@@ -1,4 +1,4 @@
-package jasper.basic.dataType.bigdecimal;
+package com.jasper.dataType.referenceType.bigdecimal;
 
 import lombok.extern.slf4j.Slf4j;
 

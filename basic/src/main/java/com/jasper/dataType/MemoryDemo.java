@@ -1,4 +1,4 @@
-package jasper.basic.dataType;
+package com.jasper.dataType;
 
 public class MemoryDemo {
     // 1. 静态变量：存储在方法区 (Method Area / Metaspace)
@@ -12,17 +12,17 @@ public class MemoryDemo {
         // 3. 局部变量（基本类型）：存储在栈 (Stack) 的栈帧中
         int localVar = 40; // istore 栈
 
-        long longVar = 40L;// lstore 栈
+        long longVar = 40L; // lstore 栈
 
         // 4. 局部变量（引用类型）：
         // 'refVar' 这个引用变量本身在栈中，
         // 但它指向的对象 new Integer(50) 在堆中。
         // jdk9 deprecated
-//        Integer refVar = new Integer(50);
+        //        Integer refVar = new Integer(50);
 
         System.out.println(localVar);
         System.out.println(longVar);
-//        System.out.println(refVar);
+        //        System.out.println(refVar);
     }
 
     public static void main(String[] args) throws InterruptedException {

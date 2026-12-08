@@ -1,4 +1,4 @@
-package jasper.basic.dataType.enums;
+package com.jasper.dataType.enumType;
 
 public enum ColorEnum {
 
