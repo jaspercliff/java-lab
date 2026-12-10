@@ -1,6 +1,6 @@
-package com.jasper.dataType.enumType;
+package com.jasper.dataType.referenceType.enumType;
 
-public class MainDemo {
+public class ColorEnumDemo {
     public static void main(String[] args) {
         for (ColorEnum enum1 : ColorEnum.values()) {
             System.out.println(enum1);

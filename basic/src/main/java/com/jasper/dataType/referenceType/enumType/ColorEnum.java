@@ -1,4 +1,4 @@
-package com.jasper.dataType.enumType;
+package com.jasper.dataType.referenceType.enumType;
 
 public enum ColorEnum {
 
@@ -25,6 +25,7 @@ public enum ColorEnum {
         }
     };
 
+    @SuppressWarnings("unused")
     private String color;
 
     private ColorEnum(String color) {
@@ -33,5 +34,4 @@ public enum ColorEnum {
 
     // 抽象方法，所有枚举常量必须实现该方法
     public abstract String getColor();
-
 }
