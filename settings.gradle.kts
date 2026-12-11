@@ -103,7 +103,7 @@ include("infra-redis")
 include("infra-redis:jedisDemo")
 include("infra-redis:lettuceDemo")
 include("infra-redis:jedis-spring-data-redis")
-include("infra-redis:lettuce-spring-data-lettuce")
+include("infra-redis:spring-boot-starter-data-redis")
 include("infra-redis:redissonDemo")
 // include("infra-rocketmq")
 
