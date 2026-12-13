@@ -20,6 +20,8 @@ public class OperatorDemo {
         lambdaAndMethodReference();
         System.out.println("=====");
         accessAndCreationSyntax();
+        System.out.println("=====");
+        oddEvenJudge();
     }
 
     private static void arithmeticOperators() {
@@ -163,6 +165,12 @@ public class OperatorDemo {
         show("member access numbers.length", numbers.length);
         show("method invocation String.valueOf", String.valueOf(numbers[1]));
         show("object creation new StringBuilder()", new StringBuilder("Java").toString());
+    }
+
+    private static void oddEvenJudge() {
+        int a = 5, b = 6; // 0101 0001  0110 0001
+        System.out.println((a & 1) == 1); // odd true
+        System.out.println((b & 1) == 1); // even false
     }
 
     private static void show(String expression, Object result) {
