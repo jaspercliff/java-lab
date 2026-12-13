@@ -1,6 +1,7 @@
 plugins {
     // 与其他 common starter 统一：Java 21 toolchain + api/implementation 依赖边界
     id("java-library-convention")
+    `maven-publish`
 }
 
 group = "com.jasper"
@@ -31,4 +32,15 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+}
+
+publishing {
+    publications {
+        create<MavenPublication>("mavenJava") {
+            from(components["java"])
+            groupId = "com.jasper"
+            artifactId = "common-trace-spring-boot-starter"
+            version = "1.0.0"
+        }
+    }
 }
