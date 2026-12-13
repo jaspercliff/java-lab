@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--suppress NoGrammarConstraints -->
+<configuration scan="true" scanPeriod="30 seconds">
+
+  <!-- ========== 一、从 Spring Environment 读取的可覆盖配置 ========== -->
+  <springProperty scope="context" name="APP_NAME" source="spring.application.name"
+    defaultValue="mybatis-plus-demo" />
+  <springProperty scope="context" name="LOG_HOME" source="logging.file.path" defaultValue="logs" />
+  <springProperty scope="context" name="ROOT_LOG_LEVEL" source="logging.level.root"
+    defaultValue="INFO" />
+  <springProperty scope="context" name="SQL_LOG_LEVEL" source="logging.level.com.jasper.mp.mapper"
+    defaultValue="DEBUG" />
+
+  <!-- ========== 二、全局常量：编码 / 级别 / 格式 ========== -->
+  <property name="CHARSET" value="UTF-8" />
+  <property name="LEVEL_ERROR" value="ERROR" />
+  <property name="SQL_LOGGER_NAME" value="com.jasper.mp.mapper" />
+
+  <!-- 控制台：带 ANSI 颜色，便于本地/开发环境阅读 -->
+  <property name="CONSOLE_PATTERN"
+    value="%cyan(%d{yyyy-MM-dd HH:mm:ss.SSS}) [%thread] %highlight(%-5level) [%green(%X{traceId:-})] %blue(%logger{50}) - %msg%n" />
+  <!-- 文件：不带颜色，供采集/检索系统稳定解析 -->
+  <property name="FILE_PATTERN"
+    value="%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [%X{traceId:-}] %logger{50} - %msg%n" />
+
+  <!-- ========== 三、全局常量：滚动策略 ========== -->
+  <property name="FILE_MAX_SIZE" value="100MB" />
+  <property name="FILE_MAX_HISTORY" value="30" />
+  <property name="FILE_TOTAL_SIZE_CAP" value="10GB" />
+  <property name="SQL_FILE_MAX_SIZE" value="100MB" />
+  <property name="SQL_FILE_MAX_HISTORY" value="30" />
+  <property name="SQL_FILE_TOTAL_SIZE_CAP" value="5GB" />
+
+  <!-- ========== 四、全局常量：异步队列 ========== -->
+  <!-- discardingThreshold=0：队列满时不丢弃任何级别事件（以 backpressure 换不丢日志） -->
+  <property name="ASYNC_QUEUE_SIZE" value="1024" />
+  <property name="ASYNC_DISCARD_THRESHOLD" value="0" />
+  <!-- 队列满时阻塞业务线程（false）；设为 true 则直接丢弃，生产不建议 -->
+  <property name="ASYNC_NEVER_BLOCK" value="false" />
+
+  <!-- ========== 五、Appender：控制台（同步） ========== -->
+  <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+    <!-- 拦截 mapper 冒泡上来的 DEBUG SQL，保持控制台只显示业务级日志 -->
+    <!-- <filter class="ch.qos.logback.classic.filter.ThresholdFilter"> -->
+    <!--   <level>${ROOT_LOG_LEVEL}</level> -->
+    <!-- </filter> -->
+    <encoder>
+      <pattern>${CONSOLE_PATTERN}</pattern>
+      <charset>${CHARSET}</charset>
+    </encoder>
+  </appender>
+
+  <!-- ========== 六、Appender：全量日志（滚动 + gzip 归档） ========== -->
+  <appender name="FILE_ALL" class="ch.qos.logback.core.rolling.RollingFileAppender">
+    <file>${LOG_HOME}/${APP_NAME}.log</file>
+    <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+      <fileNamePattern>${LOG_HOME}/${APP_NAME}.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+      <maxFileSize>${FILE_MAX_SIZE}</maxFileSize>
+      <maxHistory>${FILE_MAX_HISTORY}</maxHistory>
+      <totalSizeCap>${FILE_TOTAL_SIZE_CAP}</totalSizeCap>
+      <cleanHistoryOnStart>false</cleanHistoryOnStart>
+    </rollingPolicy>
+    <encoder>
+      <pattern>${FILE_PATTERN}</pattern>
+      <charset>${CHARSET}</charset>
+    </encoder>
+  </appender>
+
+  <!-- ========== 七、Appender：错误日志（仅 ERROR，单独文件） ========== -->
+  <appender name="FILE_ERROR" class="ch.qos.logback.core.rolling.RollingFileAppender">
+    <file>${LOG_HOME}/error.log</file>
+    <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+      <fileNamePattern>${LOG_HOME}/error.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+      <maxFileSize>${FILE_MAX_SIZE}</maxFileSize>
+      <maxHistory>${FILE_MAX_HISTORY}</maxHistory>
+      <totalSizeCap>${FILE_TOTAL_SIZE_CAP}</totalSizeCap>
+    </rollingPolicy>
+    <filter class="ch.qos.logback.classic.filter.LevelFilter">
+      <level>${LEVEL_ERROR}</level>
+      <onMatch>ACCEPT</onMatch>
+      <onMismatch>DENY</onMismatch>
+    </filter>
+    <encoder>
+      <pattern>${FILE_PATTERN}</pattern>
+      <charset>${CHARSET}</charset>
+    </encoder>
+  </appender>
+
+  <!-- ========== 八、Appender：SQL 日志（MyBatis-Plus mapper，单独文件） ========== -->
+  <appender name="FILE_SQL" class="ch.qos.logback.core.rolling.RollingFileAppender">
+    <file>${LOG_HOME}/sql.log</file>
+    <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+      <fileNamePattern>${LOG_HOME}/sql.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+      <maxFileSize>${SQL_FILE_MAX_SIZE}</maxFileSize>
+      <maxHistory>${SQL_FILE_MAX_HISTORY}</maxHistory>
+      <totalSizeCap>${SQL_FILE_TOTAL_SIZE_CAP}</totalSizeCap>
+    </rollingPolicy>
+    <encoder>
+      <pattern>${FILE_PATTERN}</pattern>
+      <charset>${CHARSET}</charset>
+    </encoder>
+  </appender>
+
+  <!-- ========== 九、异步包装：全量 / SQL（ERROR 与 CONSOLE 保持同步） ========== -->
+  <!-- 级别过滤器前置到异步队列之前：DEBUG 事件不入队，避免无谓占用队列 -->
+  <appender name="ASYNC_FILE_ALL" class="ch.qos.logback.classic.AsyncAppender">
+    <appender-ref ref="FILE_ALL" />
+    <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+      <level>${ROOT_LOG_LEVEL}</level>
+    </filter>
+    <queueSize>${ASYNC_QUEUE_SIZE}</queueSize>
+    <discardingThreshold>${ASYNC_DISCARD_THRESHOLD}</discardingThreshold>
+    <neverBlock>${ASYNC_NEVER_BLOCK}</neverBlock>
+    <!-- 关闭调用者数据：stack 采样开销大，traceId 依赖 MDC 而非 caller data -->
+    <includeCallerData>false</includeCallerData>
+  </appender>
+
+  <appender name="ASYNC_FILE_SQL" class="ch.qos.logback.classic.AsyncAppender">
+    <appender-ref ref="FILE_SQL" />
+    <queueSize>${ASYNC_QUEUE_SIZE}</queueSize>
+    <discardingThreshold>${ASYNC_DISCARD_THRESHOLD}</discardingThreshold>
+    <neverBlock>${ASYNC_NEVER_BLOCK}</neverBlock>
+    <includeCallerData>false</includeCallerData>
+  </appender>
+
+  <!-- ========== 十、Logger 与 Root ========== -->
+  <!-- MyBatis 以 mapper 接口全限定名作为 logger name，故 SQL 日志按包路径精确捕获 -->
+  <logger name="${SQL_LOGGER_NAME}" level="${SQL_LOG_LEVEL}" additivity="true">
+    <appender-ref ref="ASYNC_FILE_SQL" />
+  </logger>
+
+  <root level="${ROOT_LOG_LEVEL}">
+    <appender-ref ref="CONSOLE" />
+    <appender-ref ref="ASYNC_FILE_ALL" />
+    <appender-ref ref="FILE_ERROR" />
+  </root>
+
+</configuration>

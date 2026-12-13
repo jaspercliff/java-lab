@@ -1,0 +1,60 @@
+server:
+  port: 18080
+
+spring:
+  config:
+    import: classpath:lab-database.properties
+  application:
+    name: jasperApplication
+  datasource:
+    hikari:
+      schema: jasper-application
+  # 所有 DDL / 种子数据都由 Flyway 管理：db/migration/V1__*.sql、V2__*.sql
+  flyway:
+    schemas: jasper_application
+    default-schema: jasper_application
+    create-schemas: true
+    table: flyway_schema_history_jaspe_application
+
+mybatis-plus:
+  # 自定义 XML 位置（默认值就是 classpath*:/mapper/**/*.xml，这里显式写出便于学习）
+  mapper-locations: classpath*:mapper/**/*.xml
+  type-aliases-package: com.jasper.application.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    # SQL 日志走 slf4j，配合下方 mapper 包 DEBUG 可以看到完整 SQL
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+    jdbc-type-for-null: 'null'   # PostgreSQL 下勿用 Oracle 的 NULL 处理习惯
+  global-config:
+    banner: false
+    # SqlRunner.db() / ActiveRecord 的 Model.sql() 依赖该开关，默认 false
+    enable-sql-runner: true
+    db-config:
+      id-type: assign_id                 # 全局默认雪花 ID，@TableId 可覆盖
+      logic-delete-field: isDeleted     # 全局逻辑删除属性名（实体上也可用 @TableLogic）
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+      insert-strategy: not_null
+      update-strategy: not_null
+      where-strategy: not_null
+      table-underline: true
+      # table-prefix / schema / column-format / table-format / property-format 等全局规则按需开启
+
+# 全局 traceId：由 common-trace-spring-boot-starter 写入 MDC（key 与 logback pattern 中的 %X{traceId} 对应）
+jasper:
+  trace:
+    enabled: true
+    header-name: X-Trace-Id
+    response-header: true
+    accept-incoming: true   # 接收上游传入的 traceId，便于全链路串联
+    mdc-key: traceId
+
+logging:
+# 日志落盘根目录：与 logback-spring.xml 中的 springProperty(logging.file.path) 对应
+  file:
+    path: logs
+  level:
+    root: INFO
+    com.jasper.mp: INFO
+    com.jasper.mp.mapper: DEBUG   # 打印 MyBatis-Plus 生成的 SQL（写入 sql.log）
+
