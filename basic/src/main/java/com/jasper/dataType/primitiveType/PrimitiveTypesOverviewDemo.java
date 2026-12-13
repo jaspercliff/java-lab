@@ -64,6 +64,7 @@ public final class PrimitiveTypesOverviewDemo {
         long longValue = 10_000_000_000L;
         float floatValue = 3.14F;
         double doubleValue = 3.14;
+
         char letter = 'A';
         char chinese = '\u4e2d';
         boolean flag = true;

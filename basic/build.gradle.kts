@@ -4,4 +4,5 @@ plugins {
 }
 dependencies {
     implementation(libs.ttl)
+    implementation(libs.jol.core)
 }

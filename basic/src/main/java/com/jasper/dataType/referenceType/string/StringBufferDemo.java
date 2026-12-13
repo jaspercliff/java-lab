@@ -1,4 +1,4 @@
-package com.jasper.dataType.referenceType.str;
+package com.jasper.dataType.referenceType.string;
 
 /**
  * @author jasper
@@ -10,7 +10,7 @@ public class StringBufferDemo {
         System.out.println("string = " + string);
     }
 
-    public static  String createString(String s1, String s2) {
+    public static String createString(String s1, String s2) {
         StringBuffer sb = new StringBuffer(); // StringBuffer 内部的方法全都有 synchronized
         sb.append(s1);
         sb.append(s2);

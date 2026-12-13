@@ -1,4 +1,4 @@
-package com.jasper.dataType.referenceType.str;
+package com.jasper.dataType.referenceType.string;
 
 import java.util.ArrayList;
 import java.util.List;
