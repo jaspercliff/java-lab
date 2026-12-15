@@ -10,6 +10,7 @@ import lombok.ToString;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.time.LocalDateTime;
 
 /**
  * <p>
@@ -22,7 +23,7 @@ import java.io.Serializable;
 @Getter
 @Setter
 @ToString
-@TableName("sys_user_role")
+@TableName(value = "sys_user_role", schema = "public")
 public class SysUserRole implements Serializable {
 
     @Serial
@@ -45,4 +46,16 @@ public class SysUserRole implements Serializable {
      */
     @TableField("role_id")
     private Long roleId;
+
+    /**
+     * 创建人
+     */
+    @TableField("created_by")
+    private String createdBy;
+
+    /**
+     * 创建时间
+     */
+    @TableField("created_at")
+    private LocalDateTime createdAt;
 }

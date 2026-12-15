@@ -1,0 +1,10 @@
+spring:
+  config:
+    activate:
+      on-profile: fat
+  datasource:
+    # fat 环境连接按实际部署修改；默认指向单独的 java_lab_fat 库
+    url: jdbc:postgresql://127.0.0.1:5432/java_lab_fat
+    username: jasper
+    password: passwd
+    driver-class-name: org.postgresql.Driver

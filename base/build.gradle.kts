@@ -6,5 +6,9 @@ plugins {
 }
 
 dependencies{
-    implementation("com.baomidou:mybatis-plus-annotation:3.5.17")
+    // 实体类上暴露了 MP 注解，用 api 保证下游模块编译时能解析注解元数据
+    api("com.baomidou:mybatis-plus-annotation:3.5.17")
+    api(libs.flyway)
+    api(libs.flyway.pg)
+    api(libs.postgresql)
 }

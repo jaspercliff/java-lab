@@ -8,7 +8,9 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
 
+import java.io.Serial;
 import java.io.Serializable;
+import java.time.LocalDateTime;
 
 /**
  * <p>
@@ -21,9 +23,10 @@ import java.io.Serializable;
 @Getter
 @Setter
 @ToString
-@TableName("sys_role_menu")
+@TableName(value = "sys_role_menu", schema = "public")
 public class SysRoleMenu implements Serializable {
 
+    @Serial
     private static final long serialVersionUID = 1L;
 
     /**
@@ -43,4 +46,16 @@ public class SysRoleMenu implements Serializable {
      */
     @TableField("menu_id")
     private Long menuId;
+
+    /**
+     * 创建人
+     */
+    @TableField("created_by")
+    private String createdBy;
+
+    /**
+     * 创建时间
+     */
+    @TableField("created_at")
+    private LocalDateTime createdAt;
 }
