@@ -12,3 +12,10 @@ dependencies{
     api(libs.flyway.pg)
     api(libs.postgresql)
 }
+
+tasks.register<JavaExec>("migrateBase") {
+    group = "database"
+    description = "手动执行 base 模块的 Flyway 脚本"
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("com.jasper.LabDatabase")
+}

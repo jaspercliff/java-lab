@@ -64,6 +64,10 @@ public final class LabDatabase {
         migrate(BASE_SCHEMA, BASE_HISTORY_TABLE, BASE_MIGRATION_LOCATION);
     }
 
+    public static void main(String[] args) {
+        migrateBase();
+    }
+
     public static void migrate(String schema, String historyTable) {
         migrate(schema, historyTable, "classpath:db/migration");
     }
