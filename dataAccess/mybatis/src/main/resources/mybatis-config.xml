@@ -1,28 +1,237 @@
-<?xml version="1.0" encoding="UTF-8" ?>
-<!DOCTYPE configuration
-        PUBLIC "-//mybatis.org//DTD Config 3.0//EN"
-        "https://mybatis.org/dtd/mybatis-3-config.dtd">
-
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE configuration PUBLIC "-//mybatis.org//DTD Config 3.0//EN" "https://mybatis.org/dtd/mybatis-3-config.dtd">
+<!--
+  知识点：mybatis-config.xml 全节点。子节点必须严格按 DTD 顺序：
+    properties → settings → typeAliases → typeHandlers → objectFactory
+    → objectWrapperFactory → reflectorFactory → plugins → environments
+    → databaseIdProvider → mappers
+  顺序写错会直接抛 org.xml.sax.SAXParseException（DTD 校验）。
+-->
 <configuration>
-    <plugins>
-        <plugin interceptor="com.jasper.plugins.ExamplePlugin">
-            <property name="someProperty" value="100"/>
-        </plugin>
-    </plugins>
-    <environments default="development">
-        <environment id="development">
-            <transactionManager type="JDBC"/>
-            <dataSource type="POOLED">
-                <property name="driver" value="com.mysql.cj.jdbc.Driver"/>
-                <property name="url" value="jdbc:mysql://localhost:3307/java-lab?serverTimezone=UTC"/>
-                <property name="username" value="root"/>
-                <property name="password" value="passwd"/>
-            </dataSource>
-        </environment>
-    </environments>
-    <mappers>
-        <mapper resource="com/jasper/mapper/SysUserMapper.xml"/>
-        <mapper resource="com/jasper/mapper/SysUserRoleTestMapper.xml"/>
-    </mappers>
+  <!-- ================================================================
+         1) properties：定义可被引用的属性。也支持 <properties resource="db/jdbc.properties"/>
+            或 url=...；加载优先级：resource/url < 内联 property < 方法参数传入的 Properties。
+            下面这些 ${...} 会被 environments 里的 dataSource 引用。
+         ================================================================ -->
+  <properties>
+    <property name="jdbc.driver" value="org.postgresql.Driver" />
+  </properties>
 
+  <!-- ================================================================
+         2) settings：逐条列出常用 setting 并注释。值必须是合法枚举/类型，
+            否则 XMLConfigBuilder 在 valueOf / 类型转换时抛 BuilderException。
+         ================================================================ -->
+  <settings>
+    <!-- 全局二级缓存总开关（Mapper XML 里的 <cache> 还需要单独声明） -->
+    <setting name="cacheEnabled" value="true" />
+    <!-- 延迟加载总开关。此处保持默认 false，避免影响普通 JOIN 映射；
+             延迟加载演示由测试通过 factory.getConfiguration().setLazyLoadingEnabled(true) 单独开启 -->
+    <setting name="lazyLoadingEnabled" value="false" />
+    <!-- true 时访问对象任意方法都会触发所有懒加载属性；false 时按需加载（推荐） -->
+    <setting name="aggressiveLazyLoading" value="false" />
+    <!-- 是否允许单条语句返回多个结果集（存储过程用） -->
+    <setting name="multipleResultSetsEnabled" value="true" />
+    <!-- 用列标签（AS 别名）取列，还是用列名；true 更符合直觉 -->
+    <setting name="useColumnLabel" value="true" />
+    <!-- 全局允许 useGeneratedKeys 回填主键（仍需每条 insert 显式开启或 @Options） -->
+    <setting name="useGeneratedKeys" value="false" />
+    <!-- 自动映射级别：NONE / PARTIAL（只映射无嵌套结果）/ FULL（映射任意复杂结果） -->
+    <setting name="autoMappingBehavior" value="PARTIAL" />
+    <!-- 遇到未知列时的行为：NONE / WARNING / FAILING  typehandler -->
+    <setting name="autoMappingUnknownColumnBehavior" value="NONE" />
+    <!-- 默认执行器：SIMPLE / REUSE / BATCH；也可在 openSession(ExecutorType.X) 时覆盖 -->
+    <setting name="defaultExecutorType" value="SIMPLE" />
+    <!-- 默认语句超时秒数（可被 <select timeout="..."> 覆盖） -->
+    <setting name="defaultStatementTimeout" value="30" />
+    <!-- 默认 fetchSize（可被 <select fetchSize="..."> 覆盖） -->
+    <setting name="defaultFetchSize" value="100" />
+    <!-- 为 true 时，带 RowBounds 的内嵌查询若用了 ResultHandler 会抛异常（安全保护） -->
+    <setting name="safeRowBoundsEnabled" value="false" />
+    <!-- 为 true 时，带自定义 ResultHandler 的查询不走一级/二级缓存（重要缓存坑） -->
+    <setting name="safeResultHandlerEnabled" value="true" />
+    <!-- 把 user_name 之类的下划线列名自动映射到 userName 属性 -->
+    <setting name="mapUnderscoreToCamelCase" value="true" />
+    <!-- 一级缓存作用域：SESSION（会话级，默认）/ STATEMENT（语句级，等同关闭一级缓存） -->
+    <setting name="localCacheScope" value="SESSION" />
+    <!-- 参数为 null 且未写 jdbcType 时使用；默认 OTHER，Oracle 下需改为 NULL 才不报 ORA-17004 -->
+    <setting name="jdbcTypeForNull" value="OTHER" />
+    <!-- 触发「全部懒加载属性立即加载」的方法名（逗号分隔） -->
+    <setting name="lazyLoadTriggerMethods" value="equals,clone,hashCode,toString" />
+    <!-- 默认动态 SQL 语言驱动：XMLLanguageDriver；@Lang 可在单条语句上覆盖 -->
+    <setting name="defaultScriptingLanguage"
+      value="org.apache.ibatis.scripting.xmltags.XMLLanguageDriver" />
+    <!-- 结果集某列为 null 时是否仍调用 setter（便于 setter 里做默认值） -->
+    <setting name="callSettersOnNulls" value="false" />
+    <!-- 查询所有列都是 null 时是否仍返回非空对象（默认返回 null） -->
+    <setting name="returnInstanceForEmptyRow" value="false" />
+    <!-- 日志前缀，方便在大量日志里过滤 MyBatis 输出 -->
+    <!-- 实际 logger 名是 mybatis.lab.com.jasper.mb.mapper -->
+    <setting name="logPrefix" value="mybatis.lab." />
+    <!-- 日志实现：SLF4J / JDK_LOGGING / COMMONS_LOGGING / LOG4J / LOG4J2 / STDOUT_LOGGING / NO_LOGGING -->
+    <setting name="logImpl" value="SLF4J" />
+    <!-- 延迟加载代理工厂：JAVASSIST（默认，MyBatis 自带）/ CGLIB（需额外依赖） -->
+    <setting name="proxyFactory" value="JAVASSIST" />
+    <!-- VFS 实现（逗号分隔多个全类名），用于扫描 <package> 下的类；也可写自定义 VFS 子类 -->
+    <setting name="vfsImpl" value="org.apache.ibatis.io.DefaultVFS" />
+    <!-- 是否用 Java8 -parameters 编译出的真实参数名；未加编译参数时得到 arg0/arg1，故本工程统一用 @Param -->
+    <setting name="useActualParamName" value="true" />
+    <!-- 构造器自动映射是否按参数名匹配（3.5.10+），需 -parameters 才可靠 -->
+    <setting name="argNameBasedConstructorAutoMapping" value="false" />
+    <!-- 反序列化 Configuration 时使用的工厂类，必须是 Configuration 子类 -->
+    <setting name="configurationFactory" value="com.jasper.mb.config.LabConfiguration" />
+    <!-- 是否压缩动态 SQL 里多余空白（3.5.5+），便于日志可读 -->
+    <setting name="shrinkWhitespacesInSql" value="false" />
+    <!-- 全局默认枚举 TypeHandler：EnumTypeHandler 存 name / EnumOrdinalTypeHandler 存序号 -->
+    <setting name="defaultEnumTypeHandler" value="org.apache.ibatis.type.EnumTypeHandler" />
+    <!-- foreach 是否允许 collection 为 null（3.5.9+），false 时传 null 会抛异常 -->
+    <setting name="nullableOnForEach" value="false" />
+    <!-- 说明：另有 defaultResultSetType / defaultSqlProviderType 等 setting，
+             故意见 README §2；本工程只启用上面这些经过 PostgreSQL 实测的合法值。 -->
+  </settings>
+
+  <!-- ================================================================
+         3) typeAliases：DTD 要求 typeAlias* 在 package* 之前。
+            显式 alias 用于 XML 里简写 resultType/parameterType；<package> 会
+            把包内每个类注册成「首字母小写的简单类名」别名（如 user / dept）。
+         ================================================================ -->
+  <typeAliases>
+    <typeAlias type="com.jasper.mb.entity.User" alias="User" />
+    <typeAlias type="com.jasper.mb.dto.UserQuery" alias="UserQuery" />
+    <package name="com.jasper.mb.entity" />
+    <!-- userRole -->
+  </typeAliases>
+
+  <!-- ================================================================
+         4) typeHandlers：这里只扫描「auto 子包」，其中仅放带
+            @MappedTypes(UserStatus.class) + @MappedJdbcTypes(VARCHAR) 的
+            UserStatusCodeHandler，实现「注解式全局注册」。
+            其它 handler（trim / 加密 / JSON）刻意不全局注册：它们若用
+            @MappedTypes(String.class|List.class|Map.class) 会覆盖所有同类字段，
+            因此只在 resultMap 的 typeHandler= 与 #{...,typeHandler=} 上局部指定。
+            等价显式写法（本例未启用）：
+              <typeHandler handler="com.jasper.mb.typehandler.auto.UserStatusCodeHandler"
+                           javaType="com.jasper.mb.entity.UserStatus" jdbcType="VARCHAR"/>
+         ================================================================ -->
+  <typeHandlers>
+    <package name="com.jasper.mb.typehandler.auto" />
+  </typeHandlers>
+
+  <!-- ================================================================
+         5~7) 三个「对象层」扩展点，都必须放在 plugins 之前（DTD 顺序）。
+         ================================================================ -->
+  <objectFactory type="com.jasper.mb.support.LabObjectFactory">
+    <property name="tag" value="lab-object-factory" />
+  </objectFactory>
+
+  <objectWrapperFactory type="com.jasper.mb.support.LabObjectWrapperFactory" />
+
+  <reflectorFactory type="com.jasper.mb.support.LabReflectorFactory" />
+
+  <!-- ================================================================
+         8) plugins：Interceptor 链。顺序很关键 —— MyBatis 按配置顺序依次
+            pluginAll(target)，后配置的插件包在最外层，因此「前置逻辑」是
+            后配置的先执行、「后置逻辑」是先配置的先执行（详见 README §9）。
+         ================================================================ -->
+  <plugins>
+    <plugin interceptor="com.jasper.mb.plugin.SqlCostPlugin">
+      <property name="slowThresholdMs" value="0" />
+    </plugin>
+    <plugin interceptor="com.jasper.mb.plugin.StatementStagePlugin">
+      <property name="label" value="stage" />
+    </plugin>
+  </plugins>
+
+  <!-- ================================================================
+         9) environments：default 指向 pg（项目统一的 PostgreSQL 实例，
+            container/postgresql/docker-compose.yml：localhost:5432/java_lab）。
+            transactionManager 支持 JDBC / MANAGED；dataSource 支持
+            POOLED / UNPOOLED / JNDI（JNDI 需容器，见下方注释）。
+            多个 environment 都会被实例化，但只有被选中的会真正取连接，
+            因此额外定义 pg-unpooled / pg-managed 用于教学对照是安全的。
+         ================================================================ -->
+  <environments default="pg">
+    <environment id="pg">
+      <transactionManager type="JDBC" />
+      <dataSource type="POOLED">
+        <property name="driver" value="${jdbc.driver}" />
+        <property name="url" value="${jdbc.url}" />
+        <property name="username" value="${jdbc.username}" />
+        <property name="password" value="${jdbc.password}" />
+        <!-- POOLED 可选参数，演示连接池属性 -->
+        <property name="poolMaximumActiveConnections" value="10" />
+        <property name="poolMaximumIdleConnections" value="5" />
+        <property name="poolPingQuery" value="SELECT 1" />
+        <property name="poolPingEnabled" value="true" />
+      </dataSource>
+    </environment>
+    <environment id="pg-unpooled">
+      <transactionManager type="JDBC" />
+      <dataSource type="UNPOOLED">
+        <property name="driver" value="${jdbc.driver}" />
+        <property name="url" value="${jdbc.url}" />
+        <property name="username" value="${jdbc.username}" />
+        <property name="password" value="${jdbc.password}" />
+      </dataSource>
+    </environment>
+    <environment id="pg-managed">
+      <!-- MANAGED：MyBatis 不 commit/rollback，事务交给容器（本例仅演示构建） -->
+      <transactionManager type="MANAGED">
+        <property name="closeConnection" value="false" />
+      </transactionManager>
+      <dataSource type="POOLED">
+        <property name="driver" value="${jdbc.driver}" />
+        <property name="url" value="${jdbc.url}" />
+        <property name="username" value="${jdbc.username}" />
+        <property name="password" value="${jdbc.password}" />
+      </dataSource>
+    </environment>
+    <!--
+            知识点：切到 MySQL 时，把上面的 default 改成 "mysql"，并取消下面注释；
+            同时把 db/migration/V1__create_schema.sql 里的 GENERATED BY DEFAULT AS IDENTITY 改成 BIGINT
+    AUTO_INCREMENT，
+            mb_active_users / mb_bump_salary 两个 PG 函数也要换成 MySQL 的存储过程写法。
+            <environment id="mysql">
+                <transactionManager type="JDBC"/>
+                <dataSource type="POOLED">
+                    <property name="driver" value="com.mysql.cj.jdbc.Driver"/>
+                    <property name="url"
+    value="jdbc:mysql://localhost:3307/java-lab?serverTimezone=UTC&amp;useUnicode=true&amp;characterEncoding=utf8"/>
+                    <property name="username" value="root"/>
+                    <property name="password" value="passwd"/>
+                </dataSource>
+            </environment>
+        -->
+  </environments>
+
+  <!-- ================================================================
+         10) databaseIdProvider：DB_VENDOR 读取 DatabaseMetaData#getDatabaseProductName()
+             匹配 key（PostgreSQL → pg、MySQL → mysql），得到当前 databaseId。
+             Mapper XML 里可用 databaseId="pg" / "mysql" 写同 id 的厂商差异 SQL，
+             只有匹配当前 databaseId 的语句会被注册（不匹配的直接跳过，不会冲突）。
+             注意 PG 驱动返回的产品名是 "PostgreSQL"，key 必须写全名。
+         ================================================================ -->
+  <databaseIdProvider type="DB_VENDOR">
+    <property name="PostgreSQL" value="pg" />
+    <property name="MySQL" value="mysql" />
+    <property name="H2" value="h2" />
+  </databaseIdProvider>
+
+  <!-- ================================================================
+         11) mappers：三种注册方式（DTD 要求 mapper* 在 package* 之前）。
+             - resource：指向 classpath 下的 Mapper XML（namespace 即接口全名，自动绑定接口）
+             - class：注册「纯注解」接口（不要再给它配同名 XML，否则 statement id 冲突）
+             - package：扫描包内接口；本例扫描 scanned 子包的纯注解小接口，
+               刻意与前面的 resource/class 接口不重叠，避免 MapperRegistry 重复注册报错。
+         ================================================================ -->
+  <mappers>
+    <!-- CacheMapper 放在 DeptMapper 之前：DeptMapper 的 <cache-ref> 要引用它的 <cache> -->
+    <mapper resource="mapper/CacheMapper.xml" />
+    <mapper resource="mapper/UserMapper.xml" />
+    <mapper resource="mapper/DeptMapper.xml" />
+    <mapper resource="mapper/VendorMapper.xml" />
+    <mapper class="com.jasper.mb.mapper.annotation.AnnotationMapper" />
+    <mapper class="com.jasper.mb.mapper.annotation.AnnotationCrudMapper" />
+    <mapper class="com.jasper.mb.mapper.provider.ProviderMapper" />
+    <package name="com.jasper.mb.mapper.scanned" />
+  </mappers>
 </configuration>

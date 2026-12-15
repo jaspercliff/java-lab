@@ -1,0 +1,438 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jasper.mb.mapper.UserMapper">
+    <!-- ==================== resultMap 全标签 ==================== -->
+    <!--
+      完整字段映射：演示在 <result> 上局部指定 TypeHandler。
+      全局只注册了 UserStatusCodeHandler；trim / 加密 / JSON 三个 handler 都「局部使用」，
+      因为 @MappedTypes(String.class|List.class|Map.class) 一旦全局注册会污染所有同类字段。
+      EnumOrdinalTypeHandler 把 gender_no 的 0/1 还原成 Gender 枚举（生产禁用 ordinal 存储）。
+    -->
+    <!-- autoMapping 只接受 true/false（全局的 PARTIAL/FULL/NONE 是 settings 里的枚举，别混用） -->
+    <resultMap id="userFullResult" type="User" autoMapping="true">
+        <id property="id" column="id"/>
+        <result property="deptId" column="dept_id"/>
+        <result property="userName" column="user_name"/>
+        <result property="pwd" column="pwd"/>
+        <result property="nickName" column="nick_name" typeHandler="com.jasper.mb.typehandler.TrimStringTypeHandler"/>
+        <result property="avatar" column="avatar"/>
+        <result property="email" column="email"/>
+        <result property="phone" column="phone"/>
+        <result property="secret" column="secret" typeHandler="com.jasper.mb.typehandler.EncryptStringTypeHandler"/>
+        <result property="stateCd" column="state_cd"/>
+        <result property="genderCd" column="gender_cd"/>
+        <result
+            property="genderOrdinal"
+            column="gender_no"
+            typeHandler="org.apache.ibatis.type.EnumOrdinalTypeHandler"
+        />
+        <result property="tags" column="tags" typeHandler="com.jasper.mb.typehandler.JsonListTypeHandler"/>
+        <result property="profile" column="profile" typeHandler="com.jasper.mb.typehandler.JsonMapTypeHandler"/>
+        <result property="salary" column="salary"/>
+        <result property="optVersion" column="opt_version"/>
+        <result property="delFlag" column="del_flag"/>
+        <result property="kind" column="kind"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <!-- constructor 映射：UserBrief 只有带参构造器，没有 setter，强制构造器注入。
+         坑：按位置匹配时 <arg> 顺序必须与构造器参数顺序完全一致。 -->
+    <resultMap id="userBriefResult" type="com.jasper.mb.dto.UserBrief">
+        <constructor>
+            <idArg column="id" javaType="java.lang.Long"/>
+            <arg column="user_name" javaType="java.lang.String"/>
+            <arg column="nick_name" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <!-- discriminator/case：同一张表按 kind 列映射到不同 Java 类型。
+         坑：case 生成的 resultMap 不会自动继承父 resultMap 的 <result>，
+         所以 case 里必须把需要的字段重新写一遍（这也是它常被误用的地方）。 -->
+    <resultMap id="userDiscriminatorResult" type="User">
+        <id property="id" column="id"/>
+        <result property="userName" column="user_name"/>
+        <result property="kind" column="kind"/>
+        <discriminator javaType="string" column="kind">
+            <case value="VIP" resultType="com.jasper.mb.entity.VipUser">
+                <id property="id" column="id"/>
+                <result property="userName" column="user_name"/>
+                <result property="kind" column="kind"/>
+                <result property="vipLevel" column="opt_version"/>
+            </case>
+        </discriminator>
+    </resultMap>
+
+    <!-- collection 嵌套结果（一次 JOIN SQL）：靠 <id> 把多行合并成一个 DTO -->
+    <resultMap id="userRolesResult" type="com.jasper.mb.dto.UserWithRolesDTO">
+        <id property="id" column="user_id"/>
+        <result property="userName" column="user_name"/>
+        <result property="nickName" column="nick_name"/>
+        <result property="stateCd" column="state_cd"/>
+        <result property="createdAt" column="created_at"/>
+        <collection property="roles" ofType="com.jasper.mb.entity.Role" notNullColumn="role_id">
+            <id property="id" column="role_id"/>
+            <result property="roleName" column="role_name"/>
+            <result property="roleKey" column="role_key"/>
+            <result property="remark" column="remark"/>
+        </collection>
+    </resultMap>
+
+    <!-- association 嵌套结果（columnPrefix 去掉别名前缀） + collection 嵌套 select（N+1）。
+         column="{userId=id,deptId=dept_id}" 是复合列传参：嵌套 select 收到 Map，
+         所以 DeptMapper.selectRolesByComposite 必须声明 Map 参数，不能声明单个 Long。
+         fetchType="lazy" 配合全局 lazyLoadingEnabled=true 才会真正延迟加载。 -->
+    <resultMap id="userDeptResult" type="com.jasper.mb.dto.UserDeptDTO">
+        <id property="id" column="id"/>
+        <result property="userName" column="user_name"/>
+        <association property="dept" javaType="com.jasper.mb.entity.Dept" columnPrefix="d_">
+            <id property="id" column="id"/>
+            <result property="deptName" column="dept_name"/>
+            <result property="location" column="location"/>
+            <result property="createdAt" column="created_at"/>
+        </association>
+        <collection
+            property="roles"
+            column="{userId=id,deptId=dept_id}"
+            select="com.jasper.mb.mapper.DeptMapper.selectRolesByComposite"
+            fetchType="lazy"
+        />
+    </resultMap>
+
+    <!-- ==================== <sql> / <include> / <property> ==================== -->
+    <sql id="userColumns">
+        id, dept_id, user_name, pwd, nick_name, avatar, email, phone, secret, state_cd, gender_cd, gender_no, tags,
+            profile, salary, opt_version, del_flag, kind, created_at, updated_at
+    </sql>
+
+    <!-- ${alias} 由 <include><property name="alias" value="u"/></include> 注入，
+         是官方支持的「可复用片段带参数」写法；不要把它和用户输入混在一起。 -->
+    <sql id="userColumnsAliased">
+        ${alias}.id, ${alias}.dept_id, ${alias}.user_name, ${alias}.pwd, ${alias}.nick_name, ${alias}.avatar,
+            ${alias}.email, ${alias}.phone, ${alias}.secret, ${alias}.state_cd, ${alias}.gender_cd, ${alias}.gender_no,
+            ${alias}.tags, ${alias}.profile, ${alias}.salary, ${alias}.opt_version, ${alias}.del_flag, ${alias}.kind,
+            ${alias}.created_at, ${alias}.updated_at
+    </sql>
+
+    <sql id="activeOnly">del_flag = 0</sql>
+
+    <!-- ==================== insert ==================== -->
+    <!-- useGeneratedKeys：走 JDBC getGeneratedKeys()，PG 的 IDENTITY 列会回填 id。
+         keyColumn 在 PG 下可省略，写上便于理解。 -->
+    <!-- useGeneratedKeys="true"	启用 JDBC 自动生成主键获取机制 -->
+    <!-- keyProperty="id"	将生成的主键回填到参数对象的 id 属性 -->
+    <!-- keyColumn="id"	指定数据库中生成主键的列名 -->
+    <insert id="insert" parameterType="User" useGeneratedKeys="true" keyProperty="id" keyColumn="id" flushCache="true">
+        INSERT INTO mb_user (user_name, pwd, nick_name, state_cd, gender_cd, salary, created_at, updated_at)
+        VALUES (#{userName}, #{pwd}, #{nickName}, #{stateCd}, #{genderCd}, #{salary}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+    </insert>
+
+    <!-- selectKey order="BEFORE"：先用 PG 序列取号再插入，与自增回填两条路径对照。-->
+    <insert id="insertWithSelectKey" parameterType="User">
+        <selectKey keyProperty="id" keyColumn="id" resultType="long" order="BEFORE">
+            SELECT nextval('mb_user_seq')
+        </selectKey>
+        INSERT INTO mb_user (id, user_name, pwd, state_cd, created_at)
+        VALUES (#{id}, #{userName}, #{pwd}, #{stateCd}, CURRENT_TIMESTAMP)
+    </insert>
+
+    <!-- trim 拼可选列：suffixOverrides="," 去掉末尾逗号，等价于 <set> 的写入版 -->
+    <insert id="insertSelective" parameterType="User" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO mb_user
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="userName != null">user_name,</if>
+            <if test="pwd != null">pwd,</if>
+            <if test="nickName != null">nick_name,</if>
+            <if test="email != null">email,</if>
+            <if test="stateCd != null">state_cd,</if>
+            <if test="salary != null">salary,</if>
+            created_at,
+        </trim>
+        <trim prefix="VALUES (" suffix=")" suffixOverrides=",">
+            <if test="userName != null">#{userName},</if>
+            <if test="pwd != null">#{pwd},</if>
+            <if test="nickName != null">#{nickName},</if>
+            <if test="email != null">#{email},</if>
+            <if test="stateCd != null">#{stateCd},</if>
+            <if test="salary != null">#{salary},</if>
+            CURRENT_TIMESTAMP,
+        </trim>
+    </insert>
+
+    <!-- 多参数 @Param：keyProperty 必须带前缀写成 u.id，否则回填会找不到属性 -->
+    <insert id="insertWithParam" useGeneratedKeys="true" keyProperty="u.id" keyColumn="id">
+        INSERT INTO mb_user (user_name, pwd, state_cd, created_at)
+        VALUES (#{u.userName}, #{u.pwd}, #{u.stateCd}, CURRENT_TIMESTAMP)
+    </insert>
+
+    <!-- Map 传参：#{...} 直接取 Map 的 key；没有 Java 类型信息时建议补 jdbcType -->
+    <insert id="insertWithMap" parameterType="map">
+        INSERT INTO mb_user (id, user_name, pwd, state_cd, created_at)
+        VALUES (#{id,jdbcType=BIGINT}, #{name,jdbcType=VARCHAR}, #{pwd,jdbcType=VARCHAR}, #{state,jdbcType=VARCHAR}, CURRENT_TIMESTAMP)
+    </insert>
+
+    <!-- foreach 批量插入（多 VALUES）。注意 empty list 会生成语法错误，
+         调用方必须先判空；坑清单里专门列了这一条。 -->
+    <insert id="batchInsert" flushCache="true">
+        INSERT INTO mb_user (user_name, pwd, state_cd, salary, created_at)
+        VALUES
+        <foreach collection="users" item="u" separator=",">
+            (#{u.userName}, #{u.pwd}, #{u.stateCd}, #{u.salary}, CURRENT_TIMESTAMP)
+        </foreach>
+    </insert>
+
+    <!-- ==================== update / delete ==================== -->
+    <!-- set 自动去掉末尾逗号 -->
+    <!-- insert update delete 默认是true 执行前先清除缓存 -->
+    <update id="updateSelective" parameterType="User" flushCache="true">
+        UPDATE mb_user
+        <set>
+            <if test="userName != null">user_name = #{userName},</if>
+            <if test="nickName != null">nick_name = #{nickName},</if>
+            <if test="email != null">email = #{email},</if>
+            <if test="stateCd != null">state_cd = #{stateCd},</if>
+            <if test="salary != null">salary = #{salary},</if>
+            updated_at = CURRENT_TIMESTAMP
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 在 #{} 上局部指定 TypeHandler（写入侧） -->
+    <update id="updateNickName" flushCache="true">
+        UPDATE mb_user
+        SET nick_name = #{nickName,typeHandler=com.jasper.mb.typehandler.TrimStringTypeHandler},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateSecret" flushCache="true">
+        UPDATE mb_user
+        SET secret = #{secret,typeHandler=com.jasper.mb.typehandler.EncryptStringTypeHandler,jdbcType=VARCHAR},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+    </update>
+
+    <!-- JSON handler 的写入侧：List/Map 在 #{} 上局部指定 handler，序列化成 JSON 文本后 setString。
+       列类型是 VARCHAR 而不是 jsonb，所以这里不需要 PGobject（原因见 README / demo 说明）。 -->
+    <update id="updateTags" flushCache="true">
+        UPDATE mb_user
+        SET tags = #{tags,typeHandler=com.jasper.mb.typehandler.JsonListTypeHandler,jdbcType=VARCHAR},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateProfile" flushCache="true">
+        UPDATE mb_user
+        SET profile = #{profile,typeHandler=com.jasper.mb.typehandler.JsonMapTypeHandler,jdbcType=VARCHAR},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+    </update>
+
+    <!-- statementType="CALLABLE"：JDBC 转义 {call ...} 调 PG PROCEDURE mb_bump_salary。
+         mode=IN / jdbcType 是 CallableStatement 参数的完整写法；
+         PG JDBC 默认把 {call f()} 转成 CALL f()，因此这里必须是 PROCEDURE 而不是 FUNCTION。 -->
+    <update id="callBumpSalary" statementType="CALLABLE" flushCache="true">
+        {call mb_bump_salary(#{id,mode=IN,jdbcType=BIGINT}, #{delta,mode=IN,jdbcType=NUMERIC})}
+    </update>
+
+    <delete id="deleteById" flushCache="true">
+        DELETE FROM mb_user
+        WHERE id = #{id}
+    </delete>
+
+    <delete id="deleteByIds" flushCache="true">
+        DELETE FROM mb_user
+        WHERE id IN
+        <foreach collection="ids" item="i" open="(" separator="," close=")">#{i}</foreach>
+    </delete>
+
+    <!-- ==================== select ==================== -->
+    <!-- <include> + <property> 给 ${alias} 传值 -->
+    <select id="selectAll" resultType="User">
+        SELECT
+        <include refid="userColumnsAliased">
+            <property name="alias" value="u"/>
+        </include>
+        FROM mb_user u
+        ORDER BY u.id
+    </select>
+
+    <!-- resultType + 自动映射；<include> 复用列清单 -->
+    <select id="selectById" parameterType="long" resultType="User">
+        SELECT
+        <include refid="userColumns"/>
+        FROM mb_user
+        WHERE id = #{id}
+    </select>
+
+    <!-- 显式 resultMap：所有 TypeHandler / 枚举序号 / JSON 在这里生效 -->
+    <select id="selectDetailById" parameterType="long" resultMap="userFullResult">
+        SELECT
+        <include refid="userColumns"/>
+        FROM mb_user
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectBriefs" resultMap="userBriefResult">
+        SELECT id, user_name, nick_name
+        FROM mb_user
+        ORDER BY id
+    </select>
+
+    <select id="selectByDiscriminator" resultMap="userDiscriminatorResult">
+        SELECT id, user_name, kind, opt_version
+        FROM mb_user
+        ORDER BY id
+    </select>
+
+    <!--
+      动态 SQL 全家桶：if / where / trim / choose / foreach / bind / ${}。
+      ${} 只用于白名单列名（orderBy / Map 的 key），绝不能直接拼用户输入。
+    -->
+    <!-- 修复：<bind> 上方的说明必须完整包在 XML 注释里，否则注释文字会被拼进 SQL，
+       PG 报 syntax error at or near "在"。 -->
+    <select id="selectByCondition" parameterType="UserQuery" resultType="User">
+        SELECT
+        <include refid="userColumnsAliased">
+            <property name="alias" value="u"/>
+        </include>
+        FROM mb_user u 在 SQL 执行前，创建一个新的参数变量，并将表达式计算结果绑定到这个变量上 -->
+        <!-- 将复杂表达式提前计算 -->
+        <!-- 变量可以在 SQL 中重复使用 -->
+        <!-- 方便处理空值 -->
+        <bind name="pattern" value="'%' + (keyword == null ? '' : keyword) + '%'"/>
+        <!-- 坑：<bind> 的 OGNL 表达式里直接拼
+    null  会抛 "Can't add values % , null"， 必须先处理 null；这也是 <bind>
+    最常见的线上事故。 -->
+        <where>
+            <include refid="activeOnly"/>
+            <if test="userName != null and userName != ''">AND u.user_name LIKE CONCAT('%', #{userName}, '%')</if>
+            <if test="keyword != null and keyword != ''">
+                AND (u.user_name LIKE #{pattern} OR u.nick_name LIKE #{pattern})
+            </if>
+            <!-- OGNL 坑：test="stateCd == 'A'" 里 'A' 是 char，与 String 比较恒为 false， -->
+            <!-- 必须写 'A'.toString() 或用双引号 "A"。 -->
+            <if test="stateCd == 'A'.toString()">AND u.state_cd = #{stateCd}</if>
+            <!-- < &lt; 小于 -->
+            <!-- > &gt; 大于 -->
+            <!-- & &amp; 与 -->
+            <if test="minSalary != null">AND u.salary &gt;= #{minSalary}</if>
+            <if test="maxSalary != null">AND u.salary &lt;= #{maxSalary}</if>
+            <choose>
+                <when test="deptIds != null and deptIds.size() &gt; 0">
+                    AND u.dept_id IN
+                    <foreach collection="deptIds" item="deptId" open="(" separator="," close=")">#{deptId}</foreach>
+                </when>
+                <otherwise>AND u.dept_id IS NOT NULL</otherwise>
+            </choose>
+            <!-- foreach 遍历 Map：index 是 key、item 是 value。${k} 是列名拼接，
+                 只允许内部白名单 key（如 del_flag），不能直接暴露给外部用户。 -->
+            <if test="extra != null and extra.size() &gt; 0">
+                <foreach collection="extra" index="k" item="v" open="AND (" separator=" OR " close=")">
+                    ${k} = #{v}
+                </foreach>
+            </if>
+        </where>
+        <if test="orderBy != null and orderBy != ''">ORDER BY ${orderBy}</if>
+    </select>
+
+    <select id="selectByChoose" parameterType="UserQuery" resultType="User">
+        SELECT
+        <include refid="userColumns"/>
+        FROM mb_user
+        <where>
+            <choose>
+                <when test="onlyActive != null and onlyActive">AND state_cd = 'A'</when>
+                <when test="stateCd != null">AND state_cd = #{stateCd}</when>
+                <otherwise>AND del_flag = 0</otherwise>
+            </choose>
+        </where>
+        ORDER BY id
+    </select>
+
+    <select id="selectByForeachIds" resultType="User">
+        SELECT
+        <include refid="userColumns"/>
+        FROM mb_user
+        <where>
+            <foreach collection="ids" item="i" open="id IN (" separator="," close=")">#{i}</foreach>
+        </where>
+        ORDER BY id
+    </select>
+
+    <select id="selectByRawOrder" resultType="User">
+        SELECT id, user_name, salary
+        FROM mb_user
+        ORDER BY ${orderBy}
+    </select>
+
+    <select id="selectUserWithRoles" resultMap="userRolesResult">
+        SELECT u.id AS user_id, u.user_name, u.nick_name, u.state_cd, u.created_at, r.id AS role_id, r.role_name,
+            r.role_key, r.remark
+        FROM mb_user u
+        LEFT JOIN mb_user_role ur ON u.id = ur.user_id
+        LEFT JOIN mb_role r ON ur.role_id = r.id
+        WHERE u.id = #{userId}
+    </select>
+
+    <select id="selectUserWithDept" resultMap="userDeptResult">
+        SELECT u.id, u.user_name, u.dept_id, d.id AS d_id, d.dept_name AS d_dept_name, d.location AS d_location,
+            d.created_at AS d_created_at
+        FROM mb_user u
+        LEFT JOIN mb_dept d ON u.dept_id = d.id
+        WHERE u.id = #{userId}
+    </select>
+
+    <!-- GROUP BY + resultType 别名：dept_name → deptName 等 -->
+    <select id="selectDeptStats" resultType="com.jasper.mb.dto.DeptStatDTO">
+        SELECT d.dept_name AS dept_name, COUNT(u.id) AS user_count, COALESCE(SUM(u.salary), 0) AS total_salary
+        FROM mb_dept d
+        LEFT JOIN mb_user u ON u.dept_id = d.id
+        GROUP BY d.dept_name
+        ORDER BY d.dept_name
+    </select>
+
+    <select id="selectUserAsMap" resultType="map">
+        SELECT id, user_name, nick_name, state_cd
+        FROM mb_user
+        WHERE id = #{id}
+    </select>
+
+    <!-- 调 PG FUNCTION 拿结果集（见 VendorMapper.xml 关于 CALLABLE 的说明） -->
+    <select id="selectActiveUsersFromFunction" resultType="User">
+        SELECT *
+        FROM mb_active_users()
+    </select>
+
+    <!-- RowBounds 逻辑分页：SQL 不带 LIMIT，MyBatis 取回全部后在内存跳过 offset 行。
+         生产请用物理分页插件（PageHelper / MyBatis-Plus 分页插件）改写 SQL。 -->
+    <select id="selectWithRowBounds" resultType="User" fetchSize="100">
+        SELECT
+        <include refid="userColumns"/>
+        FROM mb_user
+        ORDER BY id
+    </select>
+
+    <!-- Cursor 流式查询：resultSetType=FORWARD_ONLY + fetchSize，
+         必须在 SqlSession 关闭前遍历完（Cursor 实现了 Closeable/Iterable）。 -->
+    <select id="streamAll" resultType="User" resultSetType="FORWARD_ONLY" fetchSize="50">
+        SELECT
+        <include refid="userColumns"/>
+        FROM mb_user
+        ORDER BY id
+    </select>
+
+    <!-- 自定义 ResultHandler：接口方法返回 void 且带 ResultHandler 参数即可，
+         safeResultHandlerEnabled=true 时该查询不走二级缓存。 -->
+    <select id="selectWithResultHandler" resultType="User">
+        SELECT
+        <include refid="userColumns"/>
+        FROM mb_user
+        ORDER BY id
+    </select>
+
+    <select id="countAll" resultType="int">
+        SELECT COUNT(*)
+        FROM mb_user
+    </select>
+</mapper>

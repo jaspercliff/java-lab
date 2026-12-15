@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!--
+  知识点：databaseIdProvider（多厂商 SQL）+ PostgreSQL 数据库对象。
+  mybatis-config.xml 的 <databaseIdProvider type="DB_VENDOR"> 把驱动返回的
+  DatabaseMetaData#getDatabaseProductName() = "PostgreSQL" 映射成 databaseId=pg。
+  加载 XML 时带 databaseId="mysql" 的语句会被直接跳过（不注册，不是运行时判断），
+  所以千万不要在接口里直接调用它 —— 会抛 BindingException。
+
+  关于 statementType="CALLABLE" 与 PG 的坑（重要）：
+    PG JDBC 的默认 escapeSyntaxCallMode=call 会把 JDBC 转义 {call f(...)} 转成 CALL f(...)。
+    CALL 只能调用 PROCEDURE（无返回值），不能调返回 TABLE 的 FUNCTION。
+    因此：
+      - 返回结果集的 mb_active_users() 用 <select>（PREPARED）SELECT * FROM f() 调用；
+      - 真正的 PROCEDURE mb_bump_salary 用 <update statementType="CALLABLE">{call ...}</update>
+        调用，见 UserMapper.xml#callBumpSalary；
+      - 若把 escapeSyntaxCallMode 改成 select，{call f()} 会变成 SELECT * FROM f()，
+        此时 CALLABLE 才能调返回结果集的函数。
+    Oracle / MySQL 的多结果集、OUT 参数、resultSets 属性在 PG 上没有等价物，
+    只在 README §13 讲解示例 XML。
+-->
+<mapper namespace="com.jasper.mb.mapper.VendorMapper">
+
+    <select id="selectVersionPg" databaseId="pg" resultType="string">
+        SELECT version()
+    </select>
+
+    <select id="selectVersionMysql" databaseId="mysql" resultType="string">
+        SELECT version()
+    </select>
+
+    <select id="selectVersionAny" resultType="string">
+        SELECT current_database()
+    </select>
+
+    <select id="selectFromPgFunction" resultType="map">
+        SELECT * FROM mb_active_users()
+    </select>
+
+</mapper>

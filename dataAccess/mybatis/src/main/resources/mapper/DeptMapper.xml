@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!--
+  知识点：
+    1) <cache-ref namespace="...">：本 namespace 不建自己的缓存，而是共享 CacheMapper
+       的那块 Cache（连 Cache 对象都是同一个）。好处是关联 namespace 的更新会互相清缓存，
+       代价是缓存粒度变粗 —— 这是治理「跨表脏读」的一种手段。
+    2) <collection> 的两种形态：嵌套结果（JOIN，一次 SQL，靠 <id> 去重合并）
+       与嵌套 select（N+1），后者演示见 UserMapper.xml 的 userDeptResult。
+    3) 跨 namespace 的嵌套 select 必须写「全限定 statement id」。
+  注意：所有 select 都显式 useCache="false"，避免共享缓存影响其它测试的可预测性。
+-->
+<mapper namespace="com.jasper.mb.mapper.DeptMapper">
+
+    <cache-ref namespace="com.jasper.mb.mapper.CacheMapper"/>
+
+    <resultMap id="deptWithUsersResult" type="com.jasper.mb.dto.DeptWithUsersDTO">
+        <id property="deptId" column="dept_id"/>
+        <result property="deptName" column="dept_name"/>
+        <!-- columnPrefix 的等价用法见 UserMapper.xml 的 association；这里显式写全列名 -->
+        <collection property="users" ofType="com.jasper.mb.entity.User" notNullColumn="user_id">
+            <id property="id" column="user_id"/>
+            <result property="userName" column="user_name"/>
+            <result property="nickName" column="nick_name"/>
+            <result property="stateCd" column="state_cd"/>
+            <result property="salary" column="salary"/>
+        </collection>
+    </resultMap>
+
+    <select id="selectDeptWithUsers" resultMap="deptWithUsersResult" useCache="false">
+        SELECT d.id        AS dept_id,
+               d.dept_name AS dept_name,
+               u.id        AS user_id,
+               u.user_name,
+               u.nick_name,
+               u.state_cd,
+               u.salary
+        FROM mb_dept d
+                 LEFT JOIN mb_user u ON u.dept_id = d.id
+        ORDER BY d.id, u.id
+    </select>
+
+    <!-- 嵌套 select：由 UserMapper 的 <association select="..."> / <collection select="..."> 调用 -->
+    <select id="selectDeptById" resultType="com.jasper.mb.entity.Dept" useCache="false">
+        SELECT id, dept_name, location, created_at FROM mb_dept WHERE id = #{id}
+    </select>
+
+    <select id="selectRolesByUserId" resultType="com.jasper.mb.entity.Role" useCache="false">
+        SELECT r.id, r.role_name, r.role_key, r.remark
+        FROM mb_role r
+                 JOIN mb_user_role ur ON r.id = ur.role_id
+        WHERE ur.user_id = #{userId}
+        ORDER BY r.id
+    </select>
+
+    <!-- column="{userId=id,deptId=dept_id}" 复合列传参：这里拿到的是 Map，#{userId} 取其中一项。
+         坑：dept_id 列必须出现在主查询的 SELECT 列表里，否则组装出来的值是 null。 -->
+    <select id="selectRolesByComposite" resultType="com.jasper.mb.entity.Role" useCache="false">
+        SELECT r.id, r.role_name, r.role_key, r.remark
+        FROM mb_role r
+                 JOIN mb_user_role ur ON r.id = ur.role_id
+        WHERE ur.user_id = #{userId}
+        ORDER BY r.id
+    </select>
+
+    <select id="selectAll" resultType="com.jasper.mb.entity.Dept" useCache="false">
+        SELECT id, dept_name, location, created_at FROM mb_dept ORDER BY id
+    </select>
+
+</mapper>

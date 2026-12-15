@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!--
+  知识点：二级缓存（namespace 级别）。
+  <cache> 全属性：
+    type          自定义 Cache 实现（必须是 org.apache.ibatis.cache.Cache，且有 String id 构造器）
+    eviction      淘汰策略装饰器：LRU / FIFO / SOFT / WEAK（默认 LRU）
+    flushInterval 定时清空毫秒数（默认不清空；由 ScheduledCache 装饰）
+    size          引用数目（默认 1024，由 LruCache 使用）
+    readOnly      true=直接返回缓存对象引用（快但不安全）；false=序列化副本（要求值可 Serializable）
+    blocking      true=BlockingCache，缓存未命中时同一 key 只放一个线程去查库
+  CacheBuilder 的装配顺序大致是：
+    LoggingCache → SynchronizedCache → SerializedCache(readOnly=false) → ScheduledCache
+    → LruCache → PerpetualCache / 自定义 Cache → BlockingCache(最外层可选)
+
+  坑：二级缓存是「按 namespace」清空的。本 namespace 缓存了 mb_user JOIN mb_role 的结果，
+      但 mb_role 由别的 namespace 修改时这里感知不到，于是产生脏读（见 CacheTest）。
+-->
+<mapper namespace="com.jasper.mb.mapper.CacheMapper">
+
+    <cache type="com.jasper.mb.cache.LruTimedCache"
+           eviction="LRU"
+           flushInterval="60000"
+           size="256"
+           readOnly="false"
+           blocking="false">
+        <!-- <property> 通过反射调用自定义 Cache 的 public setter -->
+        <property name="maxSize" value="128"/>
+        <property name="ttlMs" value="60000"/>
+    </cache>
+
+    <resultMap id="userWithRolesResult" type="com.jasper.mb.dto.UserWithRolesDTO">
+        <id property="id" column="user_id"/>
+        <result property="userName" column="user_name"/>
+        <result property="nickName" column="nick_name"/>
+        <result property="stateCd" column="state_cd"/>
+        <result property="createdAt" column="created_at"/>
+        <!-- notNullColumn：该列全为 NULL 时不创建空集合，用于区分「没有角色」和「没查到」 -->
+        <collection property="roles" ofType="com.jasper.mb.entity.Role" notNullColumn="role_id">
+            <id property="id" column="role_id"/>
+            <result property="roleName" column="role_name"/>
+            <result property="roleKey" column="role_key"/>
+            <result property="remark" column="remark"/>
+        </collection>
+    </resultMap>
+
+    <!-- useCache=true（select 默认）/ flushCache=false（select 默认）：查询结果写入二级缓存。
+         注意：只有 SqlSession commit/close 之后，TransactionalCacheManager 才会真正 flush 到 Cache。 -->
+    <select id="selectUserWithRoles" resultMap="userWithRolesResult"
+            useCache="true" flushCache="false">
+        SELECT u.id       AS user_id,
+               u.user_name,
+               u.nick_name,
+               u.state_cd,
+               u.created_at,
+               r.id       AS role_id,
+               r.role_name,
+               r.role_key,
+               r.remark
+        FROM mb_user u
+                 LEFT JOIN mb_user_role ur ON u.id = ur.user_id
+                 LEFT JOIN mb_role r ON ur.role_id = r.id
+        WHERE u.id = #{userId}
+    </select>
+
+    <!-- 同一 namespace 内的写操作：flushCache=true（update 默认）会清空整个 namespace 缓存。 -->
+    <update id="updateRoleNameInCacheNamespace" flushCache="true">
+        UPDATE mb_role SET role_name = #{roleName} WHERE id = #{roleId}
+    </update>
+
+</mapper>
