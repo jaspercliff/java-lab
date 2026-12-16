@@ -37,7 +37,9 @@
     </resultMap>
 
     <!-- constructor 映射：UserBrief 只有带参构造器，没有 setter，强制构造器注入。
-         坑：按位置匹配时 <arg> 顺序必须与构造器参数顺序完全一致。 -->
+         坑：按位置匹配时 <arg> 顺序必须与构造器参数顺序完全一致。
+          适合：不可变 DTO、Record
+         -->
     <resultMap id="userBriefResult" type="com.jasper.mb.dto.UserBrief">
         <constructor>
             <idArg column="id" javaType="java.lang.Long"/>
@@ -85,12 +87,17 @@
     <resultMap id="userDeptResult" type="com.jasper.mb.dto.UserDeptDTO">
         <id property="id" column="id"/>
         <result property="userName" column="user_name"/>
+        <!-- columnPrefix="d_" 让 JOIN 别名 d_id、d_dept_name 映射到嵌套对象的 id、deptName -->
         <association property="dept" javaType="com.jasper.mb.entity.Dept" columnPrefix="d_">
             <id property="id" column="id"/>
             <result property="deptName" column="dept_name"/>
             <result property="location" column="location"/>
             <result property="createdAt" column="created_at"/>
         </association>
+        <!-- 如果查询很多用户，每个用户都单独查询role，可能产生 N+1 查询问题，可以考虑 JOIN 或延迟加载 -->
+        <!-- 先查询一次主表，然后主表每返回一条记录，就额外查询一次关联表。 -->
+        <!-- 这里dept_id not use 只是for 多列穿参 -->
+        <!-- 不会马上查询角色，而是在真正访问 getRoles() 时触发查询（前提是启用了延迟加载）not recommand -->
         <collection
             property="roles"
             column="{userId=id,deptId=dept_id}"
@@ -296,7 +303,8 @@
         <include refid="userColumnsAliased">
             <property name="alias" value="u"/>
         </include>
-        FROM mb_user u 在 SQL 执行前，创建一个新的参数变量，并将表达式计算结果绑定到这个变量上 -->
+        FROM mb_user u
+        <!-- 在 SQL 执行前，创建一个新的参数变量，并将表达式计算结果绑定到这个变量上 -->
         <!-- 将复杂表达式提前计算 -->
         <!-- 变量可以在 SQL 中重复使用 -->
         <!-- 方便处理空值 -->

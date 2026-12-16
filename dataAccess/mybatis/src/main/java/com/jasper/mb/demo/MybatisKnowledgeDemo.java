@@ -1,5 +1,15 @@
 package com.jasper.mb.demo;
 
+import java.math.BigDecimal;
+import java.util.Iterator;
+import java.util.List;
+
+import org.apache.ibatis.cursor.Cursor;
+import org.apache.ibatis.session.ExecutorType;
+import org.apache.ibatis.session.RowBounds;
+import org.apache.ibatis.session.SqlSession;
+import org.apache.ibatis.session.SqlSessionFactory;
+
 import com.jasper.mb.Bootstrap;
 import com.jasper.mb.dto.UserQuery;
 import com.jasper.mb.entity.Gender;
@@ -17,16 +27,6 @@ import com.jasper.mb.plugin.StatementStagePlugin;
 import com.jasper.mb.support.CollectingResultHandler;
 
 import lombok.extern.slf4j.Slf4j;
-
-import org.apache.ibatis.cursor.Cursor;
-import org.apache.ibatis.session.ExecutorType;
-import org.apache.ibatis.session.RowBounds;
-import org.apache.ibatis.session.SqlSession;
-import org.apache.ibatis.session.SqlSessionFactory;
-
-import java.math.BigDecimal;
-import java.util.Iterator;
-import java.util.List;
 
 @Slf4j
 public final class MybatisKnowledgeDemo {

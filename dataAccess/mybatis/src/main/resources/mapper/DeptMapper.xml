@@ -2,7 +2,6 @@
 <!DOCTYPE mapper
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-
 <!--
   知识点：
     1) <cache-ref namespace="...">：本 namespace 不建自己的缓存，而是共享 CacheMapper
@@ -14,7 +13,6 @@
   注意：所有 select 都显式 useCache="false"，避免共享缓存影响其它测试的可预测性。
 -->
 <mapper namespace="com.jasper.mb.mapper.DeptMapper">
-
     <cache-ref namespace="com.jasper.mb.mapper.CacheMapper"/>
 
     <resultMap id="deptWithUsersResult" type="com.jasper.mb.dto.DeptWithUsersDTO">
@@ -31,27 +29,24 @@
     </resultMap>
 
     <select id="selectDeptWithUsers" resultMap="deptWithUsersResult" useCache="false">
-        SELECT d.id        AS dept_id,
-               d.dept_name AS dept_name,
-               u.id        AS user_id,
-               u.user_name,
-               u.nick_name,
-               u.state_cd,
-               u.salary
+        SELECT d.id AS dept_id, d.dept_name AS dept_name, u.id AS user_id, u.user_name, u.nick_name, u.state_cd,
+            u.salary
         FROM mb_dept d
-                 LEFT JOIN mb_user u ON u.dept_id = d.id
+        LEFT JOIN mb_user u ON u.dept_id = d.id
         ORDER BY d.id, u.id
     </select>
 
     <!-- 嵌套 select：由 UserMapper 的 <association select="..."> / <collection select="..."> 调用 -->
     <select id="selectDeptById" resultType="com.jasper.mb.entity.Dept" useCache="false">
-        SELECT id, dept_name, location, created_at FROM mb_dept WHERE id = #{id}
+        SELECT id, dept_name, location, created_at
+        FROM mb_dept
+        WHERE id = #{id}
     </select>
 
     <select id="selectRolesByUserId" resultType="com.jasper.mb.entity.Role" useCache="false">
         SELECT r.id, r.role_name, r.role_key, r.remark
         FROM mb_role r
-                 JOIN mb_user_role ur ON r.id = ur.role_id
+        JOIN mb_user_role ur ON r.id = ur.role_id
         WHERE ur.user_id = #{userId}
         ORDER BY r.id
     </select>
@@ -61,13 +56,14 @@
     <select id="selectRolesByComposite" resultType="com.jasper.mb.entity.Role" useCache="false">
         SELECT r.id, r.role_name, r.role_key, r.remark
         FROM mb_role r
-                 JOIN mb_user_role ur ON r.id = ur.role_id
+        JOIN mb_user_role ur ON r.id = ur.role_id
         WHERE ur.user_id = #{userId}
         ORDER BY r.id
     </select>
 
     <select id="selectAll" resultType="com.jasper.mb.entity.Dept" useCache="false">
-        SELECT id, dept_name, location, created_at FROM mb_dept ORDER BY id
+        SELECT id, dept_name, location, created_at
+        FROM mb_dept
+        ORDER BY id
     </select>
-
 </mapper>
