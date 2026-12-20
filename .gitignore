@@ -28,3 +28,4 @@ container/mysql-replication/slave/data
 /container/redis8/redis-single/data
 .workbuddy
 xh-requests/
+.DS_Store

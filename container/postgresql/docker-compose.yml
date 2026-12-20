@@ -1,7 +1,7 @@
 services:
-  postgres:
+  java-lab-postgres:
     image: postgres:18
-    container_name: postgres18
+    container_name: lab-postgres18
     restart: unless-stopped
     environment:
       POSTGRES_DB: java_lab
