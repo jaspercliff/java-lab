@@ -32,6 +32,8 @@ openfeign-jackson = "13.15"
 
 # 数据访问
 mybatis = "3.5.19"
+# 3.x 对应 Spring Boot 3.x；4.x 才对应 Spring Boot 4
+mybatis-spring-boot = "3.0.5"
 mybatis-plus = "3.5.17"
 mysql-connector = "26.7.0"
 postgresql = "42.7.14"
@@ -155,6 +157,7 @@ postgresql = { module = "org.postgresql:postgresql", version.ref = "postgresql" 
 hikari = { module = "com.zaxxer:HikariCP" }
 h2 = { module = "com.h2database:h2" }
 mybatis = { module = "org.mybatis:mybatis", version.ref = "mybatis" }
+mybatis-spring-boot-starter = { module = "org.mybatis.spring.boot:mybatis-spring-boot-starter", version.ref = "mybatis-spring-boot" }
 mybatis-plus = { module = "com.baomidou:mybatis-plus-spring-boot3-starter", version.ref = "mybatis-plus" }
 # 3.5.9+ 分页/租户/动态表名等 SQL 解析插件不在 starter 传递依赖里，需单独引入
 mybatis-plus-jsqlparser = { module = "com.baomidou:mybatis-plus-jsqlparser", version.ref = "mybatis-plus" }

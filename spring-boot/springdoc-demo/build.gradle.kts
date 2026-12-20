@@ -15,7 +15,7 @@ dependencies {
 
     // 统一响应 com.jasper.result.ApiResult 会从 MDC 读取 traceId；
     // 按工程约定，所有 Spring Boot 应用都要引入 trace starter 来写入 MDC。
-    implementation(project(":spring-boot:common-trace-spring-boot-starter"))
+    implementation(project(":spring-boot-third:common-trace-spring-boot-starter"))
 
     // 只要 JSON/YAML、不要 UI 时换成下面这个（与上面的 ui starter 二选一）：
     // implementation(libs.springdoc.openapi.starter.webmvc.api)

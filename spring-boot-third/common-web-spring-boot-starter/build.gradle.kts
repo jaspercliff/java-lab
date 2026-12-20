@@ -18,7 +18,7 @@ dependencies {
     api("com.jasper:common-core:1.0.0")
 
     // 脱敏匹配器与 @Sensitive 由 security starter 提供，web 的异常处理/访问日志直接复用
-    api(project(":spring-boot:common-security-spring-boot-starter"))
+    api(project(":spring-boot-third:common-security-spring-boot-starter"))
 
     // Feign 异常归一化：可选依赖，使用方引入 openFeign 时才装配对应 advice
     compileOnly(libs.feign.core)

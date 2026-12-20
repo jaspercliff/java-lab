@@ -283,16 +283,18 @@ matcher.mask("nickname", "jasper");             // jasper（非敏感字段原�
 
 ## 八、与 Spring Boot starter 的关系
 
-`common` 是**纯 Java 库**；自动配置在根工程的 `spring-boot/` 下：
+`common` 是**纯 Java 库**；自动配置在根工程的 `spring-boot-third/` 下：
 
 ```
 common/common-core ──────────→ 被所有模块依赖
-common/common-security ─api──→ spring-boot/common-security-spring-boot-starter
-                                        └─api─→ spring-boot/common-web-spring-boot-starter
+common/common-security ─api──→ spring-boot-third/common-security-spring-boot-starter
+                                        └─api─→ spring-boot-third/common-web-spring-boot-starter
+spring-boot-third/common-spring-boot-starter ─api─→ common-trace + common-security + common-web
 ```
 
 - `common-security-spring-boot-starter`：只做自动配置，注册 `SensitiveProperties` / `SensitiveFieldMatcher` Bean，`jasper.security.enabled=false` 可关闭，用户自定义 matcher Bean 可覆盖。
 - `common-web-spring-boot-starter`：全局异常处理、响应自动包装、访问日志、Jackson 约定、i18n、下游异常归一化；**校验异常的 rejectedValue 与访问日志参数共用同一个 `SensitiveFieldMatcher`**，密码/token 不会回显或落日志。
+- `common-spring-boot-starter`：聚合 starter，一次引入 `common-trace`、`common-security`、`common-web`，适合标准 Servlet Web 应用。
 
 非 Spring 项目只用 `common` 即可，按需引坐标，无需 starter。
 

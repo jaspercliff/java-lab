@@ -4,7 +4,20 @@
 mv ~/.cache/nvim/jdtls/java-lab ~/.cache/nvim/jdtls/java-lab.bak.$(date +%Y%m%d)
 ```
 
-## base 
+
+```yml
+
+spring:
+  config:
+    import: classpath:lab-database.properties
+
+  flyway:
+    locations: classpath:db/migration
+    schemas: your_schema
+    default-schema: your_schema
+    table: flyway_schema_history_your_module## base 
+```
+
 
 - 整个工程通用类
 
@@ -34,6 +47,7 @@ gradle 依赖管理
 - jdbc（Statement / JDBC Batch 等原生 JDBC 示例，复用公共数据库模块）
 - hikari-demo（HikariCP 全知识点：H2 零依赖演示 + JUnit 断言 + PostgreSQL 入口，覆盖配置/复用/事务重置/超时/泄漏检测/JMX）
 - mybatis (PostgreSQL，原生 MyBatis 全知识点；复用公共 Flyway 入口 + `afterMigrate.sql` 回调管理脚本)
+- mybatis-spring (PostgreSQL，MyBatis-Spring 一级缓存问题：无事务 SqlSession 不复用 / `@Transactional` 命中缓存 / 写操作清缓存 / 事务内缓存旧值脏读 / `localCacheScope=STATEMENT`)
 - mybatis-plus-demo (PostgreSQL，MyBatis-Plus 全知识点：注解/CRUD/Wrapper/分页/插件/主键/枚举/TypeHandler/SQL 注入器等)
 - postgres-demo (JDBC + Flyway，V1/V2)
 - jpa-demo (Spring Data JPA 全知识点：实体映射/Repository/JPQL+Criteria/事务传播/懒加载 N+1/二级缓存+查询缓存/Auditing；独立 `jpa_demo` schema，H2 测试 + PG 端到端，Flyway history `jpa_demo.flyway_schema_history_jpa`)
@@ -75,7 +89,7 @@ gradle 依赖管理
 - `jasper.security.enabled=false` 关闭自动配置，用户自定义 matcher Bean 可覆盖
 - 默认关键字 `password,pwd,token,secret,accessKey,authorization,credentials,phone,mobile,idCard`，
   用 `jasper.security.sensitive.fields` 覆盖
-- 使用：`implementation(project(":spring-boot:common-security-spring-boot-starter"))`；
+- 使用：`implementation(project(":spring-boot-third:common-security-spring-boot-starter"))`；
   非 Spring 项目直接用 `com.jasper:common-security:1.0.0`
 
 ### common-web-spring-boot-starter
@@ -93,7 +107,12 @@ gradle 依赖管理
 - 只装配在 Servlet Web 应用；总开关 `jasper.web.enabled=false`，
   子开关 `jasper.web.response.enabled`、`jasper.web.access-log.enabled`、`jasper.jackson.enabled`；
   自定义 Bean 可覆盖各能力，`jasper.web.expose-exception-message=true` 放开 500 文案
-- 使用：`implementation(project(":spring-boot:common-web-spring-boot-starter"))`
+- 使用：`implementation(project(":spring-boot-third:common-web-spring-boot-starter"))`
+
+### common-spring-boot-starter
+
+- 聚合 starter，一次引入 `common-trace`、`common-security`、`common-web` 三个 starter，适合标准 Servlet Web 应用
+- 使用：`implementation(project(":spring-boot-third:common-spring-boot-starter"))`
 
 ### spring-boot-starter-jdbc-demo 
 

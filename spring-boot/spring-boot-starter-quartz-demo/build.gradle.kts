@@ -5,7 +5,7 @@ plugins {
 
 dependencies {
     implementation(libs.spring.boot.starter.web)
-    implementation(project(":spring-boot:common-trace-spring-boot-starter"))
+    implementation(project(":spring-boot-third:common-trace-spring-boot-starter"))
 
     // Quartz 与 Spring Boot 自动配置：
     // - 自动创建 SchedulerFactoryBean / Scheduler

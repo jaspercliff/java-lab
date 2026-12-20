@@ -9,7 +9,7 @@ repositories {
 }
 
 // 对外发布的 starter 必须自包含，不能把 java-lab 内部实验模块 base 带进 POM
-val publishedStarterPaths = setOf(":spring-boot:common-trace-spring-boot-starter")
+val publishedStarterPaths = setOf(":spring-boot-third:common-trace-spring-boot-starter")
 
 subprojects {
     if (project.path != ":base" && project.path !in publishedStarterPaths) {
