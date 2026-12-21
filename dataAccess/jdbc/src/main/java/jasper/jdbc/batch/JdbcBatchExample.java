@@ -10,9 +10,9 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.jasper.LabDatabase;
 import com.jasper.monitor.TimeTracker;
 
-import jasper.database.LabDatabase;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -21,7 +21,7 @@ import lombok.extern.slf4j.Slf4j;
  * <p>PostgreSQL JDBC 驱动默认把 Batch 里的多条 INSERT 逐条发给服务端；连接串加上 {@code reWriteBatchedInserts=true} 后驱动会把它重写成多 VALUES INSERT，
  * 网络往返从 N 次降到 N / BATCH_SIZE 次。方式三是手工拼多 VALUES 的对照写法。
  *
- * <p>表 {@code public.sys_user} 由公共数据库模块的 Flyway 管理（历史表 {@code flyway_schema_history_jdbc}）。 同库 {@code lab_user} schema
+ * <p>表 {@code public.sys_user} 由 base 模块的 Flyway 迁移管理（历史表 {@code flyway_schema_history_base}）。 同库 {@code lab_user} schema
  * 下已有同名表，本模块所有 SQL 都显式 {@code public.} 前缀。
  *
  * <p>运行：{@code ./gradlew :dataAccess:jdbc:runJdbcBatch}（可用 {@code -Djdbc.url=... -Djdbc.user=... -Djdbc.password=...}
@@ -47,7 +47,7 @@ public final class JdbcBatchExample {
     }
 
     public static void main(String[] args) {
-        LabDatabase.migrateJdbc();
+        LabDatabase.migrateBase();
 
         long oneByOneMillis;
         long jdbcBatchMillis;

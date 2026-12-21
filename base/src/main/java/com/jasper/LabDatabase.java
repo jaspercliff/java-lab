@@ -11,8 +11,6 @@ import org.flywaydb.core.Flyway;
 
 public final class LabDatabase {
 
-    public static final String JDBC_MIGRATION_LOCATION = "classpath:db/migration";
-
     public static final String BASE_MIGRATION_LOCATION = "classpath:db/base/migration";
 
     public static final String BASE_SCHEMA = "public";
@@ -53,10 +51,6 @@ public final class LabDatabase {
     public static String password() {
         return System.getProperty(
                 "jdbc.password", System.getProperty("jasper.db.password", DEFAULTS.getProperty("jasper.db.password")));
-    }
-
-    public static void migrateJdbc() {
-        migrate("public", "flyway_schema_history_jdbc", JDBC_MIGRATION_LOCATION);
     }
 
     /** 执行 base 模块的 RBAC 等公共 SQL（schema: public，history: flyway_schema_history_base）。 */

@@ -13,8 +13,7 @@
 --
 -- 说明：
 --   V1 只负责建表 / 索引 / 注释；种子数据放在 V2__seed_rbac_data.sql。
---   与 dataAccess/database 的 public.sys_user 兼容：下方为 sys_user 补齐扩展列，
---   无论两边谁先执行都不会因缺列导致后续迁移失败。
+--   public.sys_user 以本脚本中的完整定义为准，不再兼容外部旧表结构。
 --
 -- 覆盖场景：
 --   组织架构（部门 / 岗位）、用户画像与安全、角色与菜单权限、数据权限、
@@ -153,41 +152,6 @@ CREATE TABLE IF NOT EXISTS public.sys_user
     CONSTRAINT ck_sys_user_type CHECK (user_type IN (0, 1, 2))
 );
 
-
--- 与 dataAccess/database 的 public.sys_user 兼容：
--- 若该表已由 dataAccess 的迁移创建，CREATE TABLE IF NOT EXISTS 会跳过，
--- 这里补齐 base 扩展列，保证后续注释、种子数据与完整实体字段可用。
-ALTER TABLE public.sys_user ADD COLUMN IF NOT EXISTS real_name VARCHAR(64);
-ALTER TABLE public.sys_user ADD COLUMN IF NOT EXISTS country_code VARCHAR(8) NOT NULL DEFAULT '+86';
-ALTER TABLE public.sys_user ADD COLUMN IF NOT EXISTS gender SMALLINT NOT NULL DEFAULT 0;
-ALTER TABLE public.sys_user ADD COLUMN IF NOT EXISTS birthday DATE;
-ALTER TABLE public.sys_user ADD COLUMN IF NOT EXISTS signature VARCHAR(512);
-ALTER TABLE public.sys_user ADD COLUMN IF NOT EXISTS user_type SMALLINT NOT NULL DEFAULT 1;
-ALTER TABLE public.sys_user ADD COLUMN IF NOT EXISTS points INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE public.sys_user ADD COLUMN IF NOT EXISTS total_checkin_days INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE public.sys_user ADD COLUMN IF NOT EXISTS continuous_checkin_days INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE public.sys_user ADD COLUMN IF NOT EXISTS max_continuous_checkin_days INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE public.sys_user ADD COLUMN IF NOT EXISTS last_checkin_date DATE;
-ALTER TABLE public.sys_user ADD COLUMN IF NOT EXISTS last_checkin_at TIMESTAMP;
-ALTER TABLE public.sys_user ADD COLUMN IF NOT EXISTS login_count INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE public.sys_user ADD COLUMN IF NOT EXISTS failed_login_count INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE public.sys_user ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMP;
-ALTER TABLE public.sys_user ADD COLUMN IF NOT EXISTS last_login_ip VARCHAR(64);
-ALTER TABLE public.sys_user ADD COLUMN IF NOT EXISTS locked_until TIMESTAMP;
-ALTER TABLE public.sys_user ADD COLUMN IF NOT EXISTS password_updated_at TIMESTAMP;
-ALTER TABLE public.sys_user ADD COLUMN IF NOT EXISTS mfa_enabled BOOLEAN NOT NULL DEFAULT FALSE;
-ALTER TABLE public.sys_user ADD COLUMN IF NOT EXISTS mfa_type VARCHAR(32);
-ALTER TABLE public.sys_user ADD COLUMN IF NOT EXISTS mfa_secret VARCHAR(255);
-ALTER TABLE public.sys_user ADD COLUMN IF NOT EXISTS register_source VARCHAR(32);
-ALTER TABLE public.sys_user ADD COLUMN IF NOT EXISTS register_ip VARCHAR(64);
-ALTER TABLE public.sys_user ADD COLUMN IF NOT EXISTS timezone VARCHAR(64) NOT NULL DEFAULT 'Asia/Shanghai';
-ALTER TABLE public.sys_user ADD COLUMN IF NOT EXISTS locale VARCHAR(32) NOT NULL DEFAULT 'zh-CN';
-ALTER TABLE public.sys_user ADD COLUMN IF NOT EXISTS language VARCHAR(16) NOT NULL DEFAULT 'zh';
-ALTER TABLE public.sys_user ADD COLUMN IF NOT EXISTS theme VARCHAR(32) NOT NULL DEFAULT 'light';
-ALTER TABLE public.sys_user ADD COLUMN IF NOT EXISTS remark VARCHAR(512);
-ALTER TABLE public.sys_user ADD COLUMN IF NOT EXISTS created_by VARCHAR(64);
-ALTER TABLE public.sys_user ADD COLUMN IF NOT EXISTS updated_by VARCHAR(64);
-ALTER TABLE public.sys_user ADD COLUMN IF NOT EXISTS version INTEGER NOT NULL DEFAULT 0;
 
 COMMENT ON TABLE public.sys_user IS '用户表：账号、画像、安全、登录、签到、积分、偏好';
 COMMENT ON COLUMN public.sys_user.username IS '登录用户名（唯一）';

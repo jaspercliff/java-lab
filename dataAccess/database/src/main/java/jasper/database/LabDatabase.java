@@ -11,8 +11,6 @@ import java.util.Properties;
 
 public final class LabDatabase {
 
-    public static final String JDBC_MIGRATION_LOCATION = "classpath:db/jdbc/migration";
-
     private static final Properties DEFAULTS = loadDefaults();
 
     private LabDatabase() {}
@@ -52,10 +50,6 @@ public final class LabDatabase {
                 "jdbc.password",
                 System.getProperty(
                         "jasper.db.password", DEFAULTS.getProperty("jasper.db.password")));
-    }
-
-    public static void migrateJdbc() {
-        migrate("public", "flyway_schema_history_jdbc", JDBC_MIGRATION_LOCATION);
     }
 
     public static void migrate(String schema, String historyTable) {

@@ -4,7 +4,7 @@
 
 | 项目 | 值 |
 | --- | --- |
-| 配置文件 | `base/src/main/resources/lab-database.properties` |
+| 配置文件 | `base/src/main/resources/lab-base-database.properties` |
 | 脚本目录 | `base/src/main/resources/db/base/migration` |
 | 数据库 | PostgreSQL |
 | schema | `public` |
@@ -17,30 +17,30 @@
 
 因此 `base` 固定使用 `classpath:db/base/migration` + 独立 history 表，所有 RBAC 表建在 `public` schema 下。
 
-> 与 `dataAccess/database` 的 `public.sys_user` 兼容：`base` 迁移里为 `sys_user` 补齐了扩展列（`ALTER TABLE ... ADD COLUMN IF NOT EXISTS`），无论两边谁先执行，都不会因为缺列导致种子数据失败。
+> `public.sys_user` 统一由 `base` 迁移创建与维护，`dataAccess/database` 不再重复维护该表的建表脚本。
 
 ## 其它模块怎么使用
 
 ### 1. 非 dataAccess 的 Spring Boot 模块（模块自己没有任何 SQL）
 
-只需要导入 `base` 的 `lab-database.properties`，里面已经包含数据源和 base 的 Flyway 配置：
+只需要导入 `base` 的 `lab-base-database.properties`，里面已经包含数据源和 base 的 Flyway 配置：
 
 ```yaml
 spring:
   config:
-    import: classpath:lab-database.properties
+    import: classpath:lab-base-database.properties
 ```
 
 启动时 Flyway 会依次执行 `base/src/main/resources/db/base/migration` 下的 `V1__create_rbac_schema.sql`（建表）和 `V2__seed_rbac_data.sql`（种子数据）。
 
 ### 2. 模块自己也有 SQL 迁移脚本
 
-导入 `lab-database.properties` 后，在模块自己的 `application.yml` 里覆盖 Flyway 位置和 history 表，只扫描自己的 `db/migration`：
+导入 `lab-base-database.properties` 后，在模块自己的 `application.yml` 里覆盖 Flyway 位置和 history 表，只扫描自己的 `db/migration`：
 
 ```yaml
 spring:
   config:
-    import: classpath:lab-database.properties
+    import: classpath:lab-base-database.properties
   flyway:
     locations: classpath:db/migration
     schemas: your_module_schema
@@ -93,8 +93,8 @@ WHERE username = :username AND is_deleted = 0;
 
 ### 5. dataAccess 与 jasperApplication 模块
 
-- dataAccess 各模块仍然只跑自己的 SQL（`db/migration`、`db/jdbc/migration`）和独立 history 表；它们在 `application.yml` 中显式覆盖了 `locations / schemas / table`，不会被 base 的 `lab-database.properties` 影响。
-- `jasperApplication` 同样独立管理：不导入 base 的 `lab-database.properties`，数据库连接写在 `application-dev.yml` / `application-fat.yml`，自己的迁移脚本放在 `jasperApplication/src/main/resources/db/migration`（schema `jasper_application`、history `flyway_schema_history_jaspe_application`），并拥有 base 全部 19 张 RBAC 表的一套独立副本。
+- dataAccess 各模块只跑自己的 SQL（`db/migration`）和独立 history 表；它们在 `application.yml` 中显式覆盖了 `locations / schemas / table`，不会被 base 的 `lab-base-database.properties` 影响。复用 `public` 公共表的模块（如 `postgres-demo`）直接执行 base 迁移并复用 `flyway_schema_history_base`。
+- `jasperApplication` 同样独立管理：不导入 base 的 `lab-base-database.properties`，数据库连接写在 `application-dev.yml` / `application-fat.yml`，自己的迁移脚本放在 `jasperApplication/src/main/resources/db/migration`（schema `jasper_application`、history `flyway_schema_history_jaspe_application`），并拥有 base 全部 19 张 RBAC 表的一套独立副本。
 
 ## 表清单
 
