@@ -3,9 +3,7 @@ plugins {
 }
 
 dependencies {
-    implementation(libs.spring.boot.starter.web)
-    implementation(libs.spring.boot.starter.security)
-    implementation(libs.spring.boot.starter.jdbc)
-    implementation(project(":dataAccess:database"))
-    testImplementation(libs.spring.security.test)
+  implementation(libs.spring.boot.starter.web)
+  implementation(libs.mybatis.spring.boot.starter)
+  implementation(project(":spring-boot-third:common-spring-boot-starter"))
 }

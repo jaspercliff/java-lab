@@ -49,7 +49,7 @@ gradle 依赖管理
 - mybatis (PostgreSQL，原生 MyBatis 全知识点；复用公共 Flyway 入口 + `afterMigrate.sql` 回调管理脚本)
 - mybatis-spring (PostgreSQL，MyBatis-Spring 一级缓存问题：无事务 SqlSession 不复用 / `@Transactional` 命中缓存 / 写操作清缓存 / 事务内缓存旧值脏读 / `localCacheScope=STATEMENT`)
 - mybatis-plus-demo (PostgreSQL，MyBatis-Plus 全知识点：注解/CRUD/Wrapper/分页/插件/主键/枚举/TypeHandler/SQL 注入器等)
-- postgres-demo (JDBC + Flyway，V1/V2)
+- postgres-demo (JDBC + Flyway，复用 base 的 public schema 迁移)
 - jpa-demo (Spring Data JPA 全知识点：实体映射/Repository/JPQL+Criteria/事务传播/懒加载 N+1/二级缓存+查询缓存/Auditing；独立 `jpa_demo` schema，H2 测试 + PG 端到端，Flyway history `jpa_demo.flyway_schema_history_jpa`)
 - sharding
 

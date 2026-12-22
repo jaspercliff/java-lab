@@ -11,7 +11,7 @@ spring:
       schema: jasper_application
       maximum-pool-size: 10
       minimum-idle: 2
-  # jasperApplication 独立管理：不使用 base 的 lab-database.properties 与 base 迁移脚本
+  # jasperApplication 独立管理：不使用 base 的 lab-base-database.properties 与 base 迁移脚本
   # 所有 DDL / 种子数据由 Flyway 管理：db/migration/V1__*.sql、V2__*.sql
   flyway:
     locations: classpath:db/migration

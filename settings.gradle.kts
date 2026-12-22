@@ -62,7 +62,6 @@ include("dataAccess:hikari-demo")
 include("dataAccess:mybatis")
 include("dataAccess:mybatis-plus-demo")
 include("dataAccess:jpa-demo")
-include("dataAccess:postgres-demo")
 include("dataAccess:sharding")
 include("dataAccess:sharding:horizontal-table")
 

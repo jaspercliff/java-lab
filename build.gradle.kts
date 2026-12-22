@@ -49,3 +49,18 @@ allprojects {
         options.compilerArgs.add("-parameters")
     }
 }
+
+// 上面的 -parameters 只对 Gradle 的 javac 生效；Eclipse/Buildship 用 ECJ 编译到 bin/，
+// 需要同步开启 methodParameters，否则在 Eclipse 里运行仍会报参数名不可用。
+// jdt 模型由 Eclipse 插件在 JavaBasePlugin 应用后才创建，因此需要等 JavaBasePlugin 就绪再配置
+allprojects {
+    plugins.withId("eclipse") {
+        plugins.withType<JavaBasePlugin> {
+            extensions.configure<org.gradle.plugins.ide.eclipse.model.EclipseModel> {
+                jdt.file.withProperties {
+                    setProperty("org.eclipse.jdt.core.compiler.codegen.methodParameters", "generate")
+                }
+            }
+        }
+    }
+}

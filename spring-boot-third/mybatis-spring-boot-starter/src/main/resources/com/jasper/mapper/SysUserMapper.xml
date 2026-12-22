@@ -1,0 +1,439 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jasper.mapper.SysUserMapper">
+
+    <resultMap id="BaseResultMap" type="com.jasper.pojo.entity.SysUser">
+        <result column="id" property="id"/>
+        <result column="dept_id" property="deptId"/>
+        <result column="username" property="username"/>
+        <result column="password" property="password"/>
+        <result column="nickname" property="nickname"/>
+        <result column="real_name" property="realName"/>
+        <result column="avatar" property="avatar"/>
+        <result column="email" property="email"/>
+        <result column="phone" property="phone"/>
+        <result column="country_code" property="countryCode"/>
+        <result column="gender" property="gender"/>
+        <result column="birthday" property="birthday"/>
+        <result column="signature" property="signature"/>
+        <result column="status" property="status"/>
+        <result column="user_type" property="userType"/>
+        <result column="points" property="points"/>
+        <result column="total_checkin_days" property="totalCheckinDays"/>
+        <result column="continuous_checkin_days" property="continuousCheckinDays"/>
+        <result column="max_continuous_checkin_days" property="maxContinuousCheckinDays"/>
+        <result column="last_checkin_date" property="lastCheckinDate"/>
+        <result column="last_checkin_at" property="lastCheckinAt"/>
+        <result column="login_count" property="loginCount"/>
+        <result column="failed_login_count" property="failedLoginCount"/>
+        <result column="last_login_at" property="lastLoginAt"/>
+        <result column="last_login_ip" property="lastLoginIp"/>
+        <result column="locked_until" property="lockedUntil"/>
+        <result column="password_updated_at" property="passwordUpdatedAt"/>
+        <result column="mfa_enabled" property="mfaEnabled"/>
+        <result column="mfa_type" property="mfaType"/>
+        <result column="mfa_secret" property="mfaSecret"/>
+        <result column="register_source" property="registerSource"/>
+        <result column="register_ip" property="registerIp"/>
+        <result column="timezone" property="timezone"/>
+        <result column="locale" property="locale"/>
+        <result column="language" property="language"/>
+        <result column="theme" property="theme"/>
+        <result column="remark" property="remark"/>
+        <result column="is_deleted" property="isDeleted"/>
+        <result column="created_by" property="createdBy"/>
+        <result column="updated_by" property="updatedBy"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="version" property="version"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id AS id,
+        dept_id AS deptId,
+        username AS username,
+        password AS password,
+        nickname AS nickname,
+        real_name AS realName,
+        avatar AS avatar,
+        email AS email,
+        phone AS phone,
+        country_code AS countryCode,
+        gender AS gender,
+        birthday AS birthday,
+        signature AS signature,
+        status AS status,
+        user_type AS userType,
+        points AS points,
+        total_checkin_days AS totalCheckinDays,
+        continuous_checkin_days AS continuousCheckinDays,
+        max_continuous_checkin_days AS maxContinuousCheckinDays,
+        last_checkin_date AS lastCheckinDate,
+        last_checkin_at AS lastCheckinAt,
+        login_count AS loginCount,
+        failed_login_count AS failedLoginCount,
+        last_login_at AS lastLoginAt,
+        last_login_ip AS lastLoginIp,
+        locked_until AS lockedUntil,
+        password_updated_at AS passwordUpdatedAt,
+        mfa_enabled AS mfaEnabled,
+        mfa_type AS mfaType,
+        mfa_secret AS mfaSecret,
+        register_source AS registerSource,
+        register_ip AS registerIp,
+        timezone AS timezone,
+        locale AS locale,
+        language AS language,
+        theme AS theme,
+        remark AS remark,
+        is_deleted AS isDeleted,
+        created_by AS createdBy,
+        updated_by AS updatedBy,
+        created_at AS createdAt,
+        updated_at AS updatedAt,
+        version AS version
+    </sql>
+
+    <!-- 带表别名的列清单：通过 <include> 的 property 传入 alias，便于 JOIN 场景 -->
+    <sql id="sysUserColumnsAliased">
+        ${alias}.id AS id,
+        ${alias}.dept_id AS deptId,
+        ${alias}.username AS username,
+        ${alias}.password AS password,
+        ${alias}.nickname AS nickname,
+        ${alias}.real_name AS realName,
+        ${alias}.avatar AS avatar,
+        ${alias}.email AS email,
+        ${alias}.phone AS phone,
+        ${alias}.country_code AS countryCode,
+        ${alias}.gender AS gender,
+        ${alias}.birthday AS birthday,
+        ${alias}.signature AS signature,
+        ${alias}.status AS status,
+        ${alias}.user_type AS userType,
+        ${alias}.points AS points,
+        ${alias}.total_checkin_days AS totalCheckinDays,
+        ${alias}.continuous_checkin_days AS continuousCheckinDays,
+        ${alias}.max_continuous_checkin_days AS maxContinuousCheckinDays,
+        ${alias}.last_checkin_date AS lastCheckinDate,
+        ${alias}.last_checkin_at AS lastCheckinAt,
+        ${alias}.login_count AS loginCount,
+        ${alias}.failed_login_count AS failedLoginCount,
+        ${alias}.last_login_at AS lastLoginAt,
+        ${alias}.last_login_ip AS lastLoginIp,
+        ${alias}.locked_until AS lockedUntil,
+        ${alias}.password_updated_at AS passwordUpdatedAt,
+        ${alias}.mfa_enabled AS mfaEnabled,
+        ${alias}.mfa_type AS mfaType,
+        ${alias}.mfa_secret AS mfaSecret,
+        ${alias}.register_source AS registerSource,
+        ${alias}.register_ip AS registerIp,
+        ${alias}.timezone AS timezone,
+        ${alias}.locale AS locale,
+        ${alias}.language AS language,
+        ${alias}.theme AS theme,
+        ${alias}.remark AS remark,
+        ${alias}.is_deleted AS isDeleted,
+        ${alias}.created_by AS createdBy,
+        ${alias}.updated_by AS updatedBy,
+        ${alias}.created_at AS createdAt,
+        ${alias}.updated_at AS updatedAt,
+        ${alias}.version AS version
+    </sql>
+
+    <insert id="insert" parameterType="com.jasper.pojo.entity.SysUser">
+        INSERT INTO public.sys_user (
+            id,
+            dept_id,
+            username,
+            password,
+            nickname,
+            real_name,
+            avatar,
+            email,
+            phone,
+            country_code,
+            gender,
+            birthday,
+            signature,
+            status,
+            user_type,
+            points,
+            total_checkin_days,
+            continuous_checkin_days,
+            max_continuous_checkin_days,
+            last_checkin_date,
+            last_checkin_at,
+            login_count,
+            failed_login_count,
+            last_login_at,
+            last_login_ip,
+            locked_until,
+            password_updated_at,
+            mfa_enabled,
+            mfa_type,
+            mfa_secret,
+            register_source,
+            register_ip,
+            timezone,
+            locale,
+            language,
+            theme,
+            remark,
+            is_deleted,
+            created_by,
+            updated_by,
+            created_at,
+            updated_at,
+            version
+        ) VALUES (
+            #{id},
+            #{deptId},
+            #{username},
+            #{password},
+            #{nickname},
+            #{realName},
+            #{avatar},
+            #{email},
+            #{phone},
+            #{countryCode},
+            #{gender},
+            #{birthday},
+            #{signature},
+            #{status},
+            #{userType},
+            #{points},
+            #{totalCheckinDays},
+            #{continuousCheckinDays},
+            #{maxContinuousCheckinDays},
+            #{lastCheckinDate},
+            #{lastCheckinAt},
+            #{loginCount},
+            #{failedLoginCount},
+            #{lastLoginAt},
+            #{lastLoginIp},
+            #{lockedUntil},
+            #{passwordUpdatedAt},
+            #{mfaEnabled},
+            #{mfaType},
+            #{mfaSecret},
+            #{registerSource},
+            #{registerIp},
+            #{timezone},
+            #{locale},
+            #{language},
+            #{theme},
+            #{remark},
+            #{isDeleted},
+            #{createdBy},
+            #{updatedBy},
+            #{createdAt},
+            #{updatedAt},
+            #{version}
+        )
+    </insert>
+
+    <!-- 局部更新（PATCH）：只更新传入的非 null 字段 -->
+    <update id="updateSelective" parameterType="com.jasper.pojo.entity.SysUser">
+        UPDATE public.sys_user
+        <set>
+            <if test="deptId != null">
+                dept_id = #{deptId},
+            </if>
+            <if test="username != null">
+                username = #{username},
+            </if>
+            <if test="password != null">
+                password = #{password},
+            </if>
+            <if test="nickname != null">
+                nickname = #{nickname},
+            </if>
+            <if test="realName != null">
+                real_name = #{realName},
+            </if>
+            <if test="avatar != null">
+                avatar = #{avatar},
+            </if>
+            <if test="email != null">
+                email = #{email},
+            </if>
+            <if test="phone != null">
+                phone = #{phone},
+            </if>
+            <if test="countryCode != null">
+                country_code = #{countryCode},
+            </if>
+            <if test="gender != null">
+                gender = #{gender},
+            </if>
+            <if test="birthday != null">
+                birthday = #{birthday},
+            </if>
+            <if test="signature != null">
+                signature = #{signature},
+            </if>
+            <if test="status != null">
+                status = #{status},
+            </if>
+            <if test="userType != null">
+                user_type = #{userType},
+            </if>
+            <if test="points != null">
+                points = #{points},
+            </if>
+            <if test="totalCheckinDays != null">
+                total_checkin_days = #{totalCheckinDays},
+            </if>
+            <if test="continuousCheckinDays != null">
+                continuous_checkin_days = #{continuousCheckinDays},
+            </if>
+            <if test="maxContinuousCheckinDays != null">
+                max_continuous_checkin_days = #{maxContinuousCheckinDays},
+            </if>
+            <if test="lastCheckinDate != null">
+                last_checkin_date = #{lastCheckinDate},
+            </if>
+            <if test="lastCheckinAt != null">
+                last_checkin_at = #{lastCheckinAt},
+            </if>
+            <if test="loginCount != null">
+                login_count = #{loginCount},
+            </if>
+            <if test="failedLoginCount != null">
+                failed_login_count = #{failedLoginCount},
+            </if>
+            <if test="lastLoginAt != null">
+                last_login_at = #{lastLoginAt},
+            </if>
+            <if test="lastLoginIp != null">
+                last_login_ip = #{lastLoginIp},
+            </if>
+            <if test="lockedUntil != null">
+                locked_until = #{lockedUntil},
+            </if>
+            <if test="passwordUpdatedAt != null">
+                password_updated_at = #{passwordUpdatedAt},
+            </if>
+            <if test="mfaEnabled != null">
+                mfa_enabled = #{mfaEnabled},
+            </if>
+            <if test="mfaType != null">
+                mfa_type = #{mfaType},
+            </if>
+            <if test="mfaSecret != null">
+                mfa_secret = #{mfaSecret},
+            </if>
+            <if test="registerSource != null">
+                register_source = #{registerSource},
+            </if>
+            <if test="registerIp != null">
+                register_ip = #{registerIp},
+            </if>
+            <if test="timezone != null">
+                timezone = #{timezone},
+            </if>
+            <if test="locale != null">
+                locale = #{locale},
+            </if>
+            <if test="language != null">
+                language = #{language},
+            </if>
+            <if test="theme != null">
+                theme = #{theme},
+            </if>
+            <if test="remark != null">
+                remark = #{remark},
+            </if>
+            <if test="isDeleted != null">
+                is_deleted = #{isDeleted},
+            </if>
+            <if test="createdBy != null">
+                created_by = #{createdBy},
+            </if>
+            <if test="updatedBy != null">
+                updated_by = #{updatedBy},
+            </if>
+            <if test="createdAt != null">
+                created_at = #{createdAt},
+            </if>
+            <if test="updatedAt != null">
+                updated_at = #{updatedAt},
+            </if>
+            <if test="version != null">
+                version = #{version},
+            </if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 完整更新（PUT）：明确提交完整对象，允许字段更新为 NULL -->
+    <update id="updateById" parameterType="com.jasper.pojo.entity.SysUser">
+        UPDATE public.sys_user
+        <set>
+                dept_id = #{deptId},
+                username = #{username},
+                password = #{password},
+                nickname = #{nickname},
+                real_name = #{realName},
+                avatar = #{avatar},
+                email = #{email},
+                phone = #{phone},
+                country_code = #{countryCode},
+                gender = #{gender},
+                birthday = #{birthday},
+                signature = #{signature},
+                status = #{status},
+                user_type = #{userType},
+                points = #{points},
+                total_checkin_days = #{totalCheckinDays},
+                continuous_checkin_days = #{continuousCheckinDays},
+                max_continuous_checkin_days = #{maxContinuousCheckinDays},
+                last_checkin_date = #{lastCheckinDate},
+                last_checkin_at = #{lastCheckinAt},
+                login_count = #{loginCount},
+                failed_login_count = #{failedLoginCount},
+                last_login_at = #{lastLoginAt},
+                last_login_ip = #{lastLoginIp},
+                locked_until = #{lockedUntil},
+                password_updated_at = #{passwordUpdatedAt},
+                mfa_enabled = #{mfaEnabled},
+                mfa_type = #{mfaType},
+                mfa_secret = #{mfaSecret},
+                register_source = #{registerSource},
+                register_ip = #{registerIp},
+                timezone = #{timezone},
+                locale = #{locale},
+                language = #{language},
+                theme = #{theme},
+                remark = #{remark},
+                is_deleted = #{isDeleted},
+                created_by = #{createdBy},
+                updated_by = #{updatedBy},
+                created_at = #{createdAt},
+                updated_at = #{updatedAt},
+                version = #{version},
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM public.sys_user WHERE id = #{id}
+    </delete>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM public.sys_user
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT
+        <include refid="sysUserColumnsAliased">
+            <property name="alias" value="t"/>
+        </include>
+        FROM public.sys_user t
+    </select>
+</mapper>
+

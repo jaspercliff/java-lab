@@ -7,11 +7,15 @@ version = "1.0.0"
 
 dependencies {
     // 版本由 Spring Boot BOM 统一管理，与 trace starter 保持同一套依赖声明方式
-    implementation(platform(libs.spring.boot.dependencies))
+    // api 出去的依赖没有版本号，BOM 必须以 api 暴露，否则下游（如 common-spring-boot-starter）解析不到版本
+    api(platform(libs.spring.boot.dependencies))
 
     // 全局异常处理依赖 spring-webmvc + jackson；参数校验异常依赖 hibernate-validator
-    implementation(libs.spring.boot.starter.web)
-    implementation(libs.spring.boot.starter.validation)
+    // 对外暴露的 GlobalExceptionHandler / ApiResultResponseAdvice / AccessLogFilter 等类型
+    // 在签名或父类中使用了 Spring MVC / Servlet 类型，DateRange / DateRangeValidator 使用了
+    // jakarta.validation 类型，因此必须是 api，不能是 implementation
+    api(libs.spring.boot.starter.web)
+    api(libs.spring.boot.starter.validation)
     implementation(libs.jackson.datatype.jsr310)
 
     // ApiResult / ResultCode / BusinessException 来自 common-core，需对使用者可见
