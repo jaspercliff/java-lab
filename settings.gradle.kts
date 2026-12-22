@@ -22,7 +22,6 @@ plugins {
 rootProject.name = "java-lab"
 
 // 基础模块
-include("basic")
 include("base")
 include("dataStructure")
 include("distribute")
@@ -154,3 +153,5 @@ include("spring-boot-third:common-trace-spring-boot-starter")
 include("spring-boot-third:common-security-spring-boot-starter")
 include("spring-boot-third:common-web-spring-boot-starter")
 include("spring-boot-third:common-spring-boot-starter")
+
+include("foundation")
