@@ -75,7 +75,7 @@
 
 ### 7.5 依赖与常量
 
-- 所有可启动模块必须引入 `implementation(project(":spring-boot-third:common-trace-spring-boot-starter"))`（参考 `dataAccess/jpa-demo/build.gradle.kts`）。
+- 所有可启动模块必须引入 `implementation(project(":spring-boot-third:common-spring-boot-starter"))`（参考 `dataAccess/jpa-demo/build.gradle.kts`）。
 - MDC key 用 `com.jasper.constants.CommonConstants.TRACE_ID`；跨模块共享的字符串常量统一提到 `CommonConstants`，业务代码不散落字面量。
 
 ### 7.6 统一响应
