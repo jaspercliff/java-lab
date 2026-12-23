@@ -115,9 +115,6 @@ include("infra-seata:storage-service")
 include("infra-prometheus")
 
 // 微服务调用与 Spring Cloud
-include("service-invocation")
-include("service-invocation:grpc")
-include("service-invocation:dubbo")
 include("spring-cloud")
 include("spring-cloud:cloud-openfeign")
 include("spring-cloud:cloud-openfeign:consumer")
