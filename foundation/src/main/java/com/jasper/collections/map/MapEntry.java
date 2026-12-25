@@ -16,8 +16,7 @@ public class MapEntry {
         map.put(3, 3);
         Set<Entry<Integer, Integer>> entrySet = map.entrySet();
         for (Entry<Integer, Integer> entry : entrySet) {
-            System.out.println(
-                    "entry.key: " + entry.getKey() + " entry.value: " + entry.getValue());
+            System.out.println("entry.key: " + entry.getKey() + " entry.value: " + entry.getValue());
         }
 
         for (Integer key : map.keySet()) {

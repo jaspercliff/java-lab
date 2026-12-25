@@ -1,8 +1,8 @@
 package com.jasper.collections.map;
 
-import lombok.extern.slf4j.Slf4j;
-
 import java.util.HashMap;
+
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author jasper
@@ -27,11 +27,9 @@ public class CommonMethod {
         log.info("s2 = {}", s2); // 1+1 = 11 str
 
         HashMap<String, Integer> counts = new HashMap<>();
-        counts.merge("java",1,Integer::sum);
-        counts.merge("java",1,Integer::sum);
-        counts.merge("spring",1,Integer::sum);
-        log.info("map={}",counts);
-
-
+        counts.merge("java", 1, Integer::sum);
+        counts.merge("java", 1, Integer::sum);
+        counts.merge("spring", 1, Integer::sum);
+        log.info("map={}", counts);
     }
 }
